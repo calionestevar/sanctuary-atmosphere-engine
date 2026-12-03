@@ -32,5 +32,13 @@ export interface InstanceSnapshot {
 
 export type ServerMessage =
   | MessageEnvelope<"state", InstanceSnapshot>
-  | MessageEnvelope<"event", { event: "connected" | "assignment-changed"; zoneId?: string; instanceId?: string }>
-  | MessageEnvelope<"response", { requestId: string; ok: boolean; error?: string }>;
+  | MessageEnvelope<"event", {
+      event: "connected" | "assignment-changed";
+      zoneId?: string;
+      instanceId?: string;
+    }>
+  | MessageEnvelope<"response", {
+      requestId: string;
+      ok: boolean;
+      error?: string;
+    }>;

@@ -1,0 +1,22 @@
+{
+  "name": "sanctuary-atmosphere-engine",
+  "version": "0.1.0",
+  "private": true,
+  "description": "The Sanctuary's distributed environmental simulation and immersive atmosphere engine.",
+  "engines": {
+    "node": ">=22"
+  },
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev:server": "npm run dev --workspace @sanctuary/server",
+    "dev:client": "npm run dev --workspace @sanctuary/presentation-client",
+    "build": "npm run build --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.3"
+  }
+}

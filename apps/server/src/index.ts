@@ -139,7 +139,7 @@ webSocketServer.on("connection", (socket, request) => {
   clients.add(client);
 
   send(socket, createEnvelope("event", "connection.accepted", {
-    event: "connected",
+    event: "connected" as const,
     zoneId,
     instanceId,
   }));

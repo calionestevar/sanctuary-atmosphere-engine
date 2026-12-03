@@ -68,7 +68,6 @@ function App() {
     };
   }, [zoneId, instanceId]);
 
-  const weather = snapshot?.conditions.weather ?? "waiting";
   const statusColor = status === "connected" ? "#8bd3a8" : "#f2c879";
 
   return (

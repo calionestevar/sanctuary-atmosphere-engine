@@ -124,15 +124,21 @@ webSocketServer.on("connection", (socket, request) => {
   const instanceId =
     requestUrl.searchParams.get("instanceId") ?? "woodland-office";
 
-  const instance = instanceManager.getInstance(instanceId);
+  let instance = instanceManager.getInstance(instanceId);
   if (!instance) {
-    send(socket, createEnvelope("response", "connection.rejected", {
-      requestId: randomUUID(),
-      ok: false,
-      error: `Unknown environmental instance: ${instanceId}`,
-    }));
-    socket.close(1008, "Unknown environmental instance");
-    return;
+    // For this prototype, the first zone to request an instance creates it.
+    // Later zones requesting the same ID join the existing authoritative state.
+    instance = instanceManager.createInstance(
+      instanceId,
+      woodlandDefinition.id,
+      {
+        timeOfDayMinutes: 18 * 60,
+        weather: "clear",
+        wind: 0.2,
+        temperatureCelsius: 17,
+      },
+    );
+    console.log(`Created environmental instance: ${instanceId}`);
   }
 
   const client: ConnectedClient = { socket, zoneId, instanceId };

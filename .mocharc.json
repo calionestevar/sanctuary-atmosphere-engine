@@ -1,0 +1,6 @@
+{
+  "require": ["tsx"],
+  "extension": ["ts"],
+  "spec": ["packages/*/test/**/*.test.ts", "apps/*/test/**/*.test.ts"],
+  "recursive": true
+}

@@ -13,10 +13,32 @@
   "scripts": {
     "dev:server": "npm run dev --workspace @sanctuary/server",
     "dev:client": "npm run dev --workspace @sanctuary/presentation-client",
-    "build": "npm run build --workspaces --if-present",
-    "typecheck": "npm run typecheck --workspaces --if-present"
+    "build": "npm run build --workspace @sanctuary/environment-models && npm run build --workspace @sanctuary/simulation-core && npm run build --workspace @sanctuary/coordination-contracts && npm run build --workspace @sanctuary/instance-manager && npm run build --workspace @sanctuary/server && npm run build --workspace @sanctuary/presentation-client",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "format": "prettier . --write",
+    "format:check": "prettier . --check",
+    "spellcheck": "cspell \"**/*\"",
+    "typecheck": "npm run typecheck --workspace @sanctuary/environment-models && npm run typecheck --workspace @sanctuary/simulation-core && npm run typecheck --workspace @sanctuary/coordination-contracts && npm run typecheck --workspace @sanctuary/instance-manager && npm run typecheck --workspace @sanctuary/server && npm run typecheck --workspace @sanctuary/presentation-client",
+    "typecheck:tests": "tsc --noEmit -p packages/instance-manager/test/tsconfig.json && tsc --noEmit -p apps/server/test/tsconfig.json",
+    "test": "mocha"
   },
   "devDependencies": {
-    "typescript": "^5.9.3"
+    "@eslint/js": "^9.39.5",
+    "@types/chai": "^5.2.3",
+    "@types/mocha": "^10.0.10",
+    "chai": "^6.3.0",
+    "cspell": "^10.7.0",
+    "eslint": "^9.39.5",
+    "eslint-config-prettier": "^10.1.9",
+    "eslint-plugin-react": "^7.37.5",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "eslint-plugin-react-refresh": "^0.5.8",
+    "globals": "^17.15.0",
+    "mocha": "^12.0.3",
+    "prettier": "^3.10.2",
+    "tsx": "^4.23.15",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.74.0"
   }
 }

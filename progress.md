@@ -84,6 +84,8 @@ Provider acquisition and outside-weather presentation remain outside Milestone 5
 
 **Status:** Completed
 
+**Commit recorded:** `6dc6685 feat: add deterministic wind evolution`
+
 ### Implemented
 
 - Established `EnvironmentalConditions.wind` as wind speed in meters per second (m/s).
@@ -104,9 +106,53 @@ Provider acquisition and outside-weather presentation remain outside Milestone 5
 - `npm run build` — passed.
 - `git diff --check` — passed.
 
-**Commit:** Not yet committed.
-
 ---
+
+## Milestone 5 — Iteration 5.4: Reusable Environmental Process Abstraction
+
+**Status:** Completed; awaiting commit.
+
+### Architectural evaluation
+
+- Compared temperature and wind evolution implementations.
+- Identified duplicated first-order exponential-relaxation calculations and shared duration/time-constant validation.
+- Confirmed that domain-specific validation must remain separate:
+  - Temperature accepts any finite Celsius value.
+  - Wind speed must be finite and non-negative.
+- Reviewed upcoming simulation requirements, including discrete events, scheduling, probabilistic behavior, history, workload/LOD, and time-stepped/event-driven coexistence.
+- Determined that a private numerical helper does not constrain a future simulation framework.
+- Obtained approval for the minimal helper approach.
+
+### Implemented
+
+- Added private `advanceExponentialRelaxation()` to `@sanctuary/simulation-core`.
+- Centralized elapsed simulated-time validation.
+- Centralized time-constant validation.
+- Centralized exact-equilibrium and zero-duration handling.
+- Centralized the numerically stable weighted exponential-relaxation calculation.
+- Updated `advanceTemperature()` and `advanceWind()` to delegate to the helper.
+- Preserved both public interfaces and domain-specific validation.
+- Preserved existing behavioral and numerical regression tests.
+
+### Explicitly excluded
+
+- General-purpose simulation process framework.
+- Process registration, lifecycle management, scheduling, or orchestration.
+- Changes to public APIs.
+- Changes to persistence, external context, or presentation.
+
+### Verification reported
+
+- `npm test` — 135 passing.
+- `npm run typecheck` — passed.
+- `npm run typecheck:tests` — passed.
+- `npm run lint` — passed.
+- `npm run format:check` — passed.
+- `npm run spellcheck` — 57 files, 0 issues.
+- `npm run build` — passed, including TypeScript workspaces and Vite production build.
+- `git diff --check` — passed.
+
+**Commit:** Not yet committed.
 
 ## Progress-recording rules
 

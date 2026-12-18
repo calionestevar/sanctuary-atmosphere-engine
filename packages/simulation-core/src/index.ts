@@ -29,6 +29,43 @@ export function advanceConditions(
 }
 
 /**
+ * Advances a scalar value toward an equilibrium value using first-order
+ * exponential relaxation.
+ *
+ * All durations are expressed in simulated seconds.
+ *
+ * This is an internal numerical primitive. Domain-specific validation
+ * must be performed by the calling process.
+ */
+function advanceExponentialRelaxation(
+  currentValue: number,
+  equilibriumValue: number,
+  elapsedSimulatedSeconds: number,
+  timeConstantSeconds: number,
+): number {
+  if (
+    !Number.isFinite(elapsedSimulatedSeconds) ||
+    elapsedSimulatedSeconds < 0
+  ) {
+    throw new RangeError(
+      "Elapsed simulated seconds must be a finite non-negative number.",
+    );
+  }
+
+  if (!Number.isFinite(timeConstantSeconds) || timeConstantSeconds <= 0) {
+    throw new RangeError("Time constant must be a finite positive number.");
+  }
+
+  if (elapsedSimulatedSeconds === 0 || currentValue === equilibriumValue) {
+    return currentValue;
+  }
+
+  const decay = Math.exp(-elapsedSimulatedSeconds / timeConstantSeconds);
+
+  return currentValue * decay + equilibriumValue * (1 - decay);
+}
+
+/**
  * Inputs for deterministic ambient temperature evolution.
  *
  * All durations are expressed in simulated seconds.
@@ -63,31 +100,11 @@ export function advanceTemperature(input: TemperatureProcessInput): number {
     throw new RangeError("Equilibrium temperature must be a finite number.");
   }
 
-  if (
-    !Number.isFinite(elapsedSimulatedSeconds) ||
-    elapsedSimulatedSeconds < 0
-  ) {
-    throw new RangeError(
-      "Elapsed simulated seconds must be a finite non-negative number.",
-    );
-  }
-
-  if (!Number.isFinite(timeConstantSeconds) || timeConstantSeconds <= 0) {
-    throw new RangeError("Time constant must be a finite positive number.");
-  }
-
-  if (
-    elapsedSimulatedSeconds === 0 ||
-    currentTemperatureCelsius === equilibriumTemperatureCelsius
-  ) {
-    return currentTemperatureCelsius;
-  }
-
-  const decay = Math.exp(-elapsedSimulatedSeconds / timeConstantSeconds);
-
-  return (
-    currentTemperatureCelsius * decay +
-    equilibriumTemperatureCelsius * (1 - decay)
+  return advanceExponentialRelaxation(
+    currentTemperatureCelsius,
+    equilibriumTemperatureCelsius,
+    elapsedSimulatedSeconds,
+    timeConstantSeconds,
   );
 }
 
@@ -137,30 +154,10 @@ export function advanceWind(input: WindProcessInput): number {
     );
   }
 
-  if (
-    !Number.isFinite(elapsedSimulatedSeconds) ||
-    elapsedSimulatedSeconds < 0
-  ) {
-    throw new RangeError(
-      "Elapsed simulated seconds must be a finite non-negative number.",
-    );
-  }
-
-  if (!Number.isFinite(timeConstantSeconds) || timeConstantSeconds <= 0) {
-    throw new RangeError("Time constant must be a finite positive number.");
-  }
-
-  if (
-    elapsedSimulatedSeconds === 0 ||
-    currentWindSpeedMetersPerSecond === equilibriumWindSpeedMetersPerSecond
-  ) {
-    return currentWindSpeedMetersPerSecond;
-  }
-
-  const decay = Math.exp(-elapsedSimulatedSeconds / timeConstantSeconds);
-
-  return (
-    currentWindSpeedMetersPerSecond * decay +
-    equilibriumWindSpeedMetersPerSecond * (1 - decay)
+  return advanceExponentialRelaxation(
+    currentWindSpeedMetersPerSecond,
+    equilibriumWindSpeedMetersPerSecond,
+    elapsedSimulatedSeconds,
+    timeConstantSeconds,
   );
 }

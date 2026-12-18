@@ -6,7 +6,6 @@ The implementation roadmap and technical reference remain authoritative for arch
 
 ## Next
 
-- [ ] [SIM] Evaluate the need for a reusable abstraction for continuously evolving environmental processes.
 - [ ] [SIM] Define and implement discrete environmental event behavior.
 - [ ] [SIM] Evaluate scheduled environmental behavior.
 - [ ] [SIM] Evaluate probabilistic environmental behavior.
@@ -34,6 +33,8 @@ The implementation roadmap and technical reference remain authoritative for arch
 - [x] [SIM] Iteration 5.3 — Establish wind domain semantics and design a deterministic wind-evolution process.
 - [x] [SIM] Implement the approved wind process and its behavioral tests.
 - [x] [DOCS] Update relevant technical documentation after implementation and verification.
+- [x] [SIM] Iteration 5.4 — Evaluate reusable environmental process abstractions against upcoming milestones.
+- [x] [SIM] Extract a private exponential-relaxation helper while preserving domain-specific public APIs and validation.
 
 ## Board conventions
 

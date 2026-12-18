@@ -291,7 +291,7 @@ The following milestones are planned. Their precise sequencing and scope may be 
 - Define behavior for stale, delayed, unavailable, and overridden external context.
 - Preserve environmental state when presentation clients disconnect.
 
-**Relevant requirements:** `SIM-001` through `SIM-014`, `CLK-001` through `CLK-010`, `CTX-001` through `CTX-007`.
+**Relevant requirements:** `SIM-001` through `SIM-014`, `CLK-001` through `CLK-010`, `CTX-001` through `CTX-009`.
 
 **Acceptance criteria:**
 
@@ -302,6 +302,8 @@ The following milestones are planned. Their precise sequencing and scope may be 
 - External context does not silently overwrite simulation state.
 - Context provenance and observation times are retained where required.
 - Simulation behavior can be tested independently of presentation.
+
+**Scope boundary:** Milestone 5 establishes deterministic environmental processes and the simulation contracts they require. It does not implement weather-provider integrations, external observation acquisition, or outside-weather presentation. Processes may consume validated inputs supplied through their interfaces, but provider acquisition and presentation remain separate capabilities.
 
 ### Milestone 6 — Environmental Context and Integration Framework
 
@@ -318,9 +320,13 @@ The following milestones are planned. Their precise sequencing and scope may be 
 - Establish explicit command, event, state, and query boundaries.
 - Define authentication and authorization for integrations.
 - Implement the first selected external context integration after its capabilities and operational requirements are evaluated.
+- Evaluate and implement a weather-provider adapter for local observations where approved.
+- Normalize temperature, precipitation, wind, humidity, and other selected observations without coupling simulation to a provider.
+- Define configurable influence policies independently for environmental variables, including temperature tracking and optional precipitation synchronization.
+- Define behavior for autonomous simulation, manual overrides, source priority, stale observations, and unavailable providers.
 - Keep the Atmosphere Engine operational when optional integrations are unavailable.
 
-**Relevant requirements:** `CTX-001` through `CTX-007`, `NET-001` through `NET-006`, `SEC-001` through `SEC-010`.
+**Relevant requirements:** `CTX-001` through `CTX-009`, `NET-001` through `NET-006`, `SEC-001` through `SEC-010`.
 
 **Acceptance criteria:**
 
@@ -347,8 +353,11 @@ The following milestones are planned. Their precise sequencing and scope may be 
 - Evaluate renderer candidates against project requirements.
 - Introduce the selected renderer or renderer combination through a replaceable adapter boundary.
 - Define asset and scene interchange practices where useful.
+- Support presentation of external observed weather independently of simulated environmental conditions.
+- Define how a zone distinguishes outside conditions from the weather and environmental state of its assigned instance.
+- Support appropriate visual and audio representations of outside conditions without implicitly mutating simulation state.
 
-**Relevant requirements:** `REN-001` through `REN-008`, `ZON-001` through `ZON-014`, `EXP-001` through `EXP-007`, `NET-001` through `NET-006`.
+**Relevant requirements:** `REN-001` through `REN-009`, `ZON-001` through `ZON-014`, `EXP-001` through `EXP-007`, `CTX-001` through `CTX-009`, `NET-001` through `NET-006`.
 
 **Acceptance criteria:**
 

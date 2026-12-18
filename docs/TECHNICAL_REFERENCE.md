@@ -428,6 +428,27 @@ External context may include:
 - Recent weather history.
 - Forecasts and other relevant information.
 
+### External observations, simulation inputs, state, and presentation
+
+The system must distinguish four related but independent layers:
+
+1. **External observations:** Information reported by external sources, such as local temperature, precipitation, wind, humidity, and forecasts. Observations retain source identity and temporal provenance.
+2. **Interpreted environmental context:** Normalized, validated information selected for use by the engine. Configured policies determine which observations influence which simulation processes and how strongly.
+3. **Simulated environmental state:** The authoritative state of an Environmental Instance. Simulation processes evolve this state over simulated time; external observations do not directly become authoritative state merely because they were received.
+4. **Presentation:** The visual and audible communication of environmental information to a zone. A presentation may communicate external observed conditions independently of the instance's simulated conditions.
+
+External context may influence individual simulation variables independently. For example:
+
+- An external temperature observation may provide an equilibrium target toward which simulated temperature gradually evolves.
+- An external precipitation observation must not automatically cause simulated precipitation.
+- An outdoor environment may explicitly configure precipitation to follow observed local conditions.
+- An indoor environment may present outside rain through a window or as ambient sound while its simulated interior remains dry.
+- A presentation may show external conditions and simulated conditions together, provided their meanings remain distinguishable.
+
+Manual overrides and autonomous simulation remain valid operating modes. The absence, staleness, or failure of an external source must not silently invalidate the simulated world.
+
+Provider-specific acquisition and normalization belong behind external integration boundaries. Simulation processes consume validated inputs and must not depend on a particular weather provider.
+
 ## 7.2 Ecological interpretation
 
 External conditions should influence the selected environment in a contextually appropriate way.

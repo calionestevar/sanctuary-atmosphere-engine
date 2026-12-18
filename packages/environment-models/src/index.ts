@@ -15,7 +15,9 @@ export interface EnvironmentalConditions {
   /** Minutes after local midnight in the instance's simulated day. */
   timeOfDayMinutes: number;
   weather: WeatherCondition;
+  /** Wind speed in meters per second (m/s). */
   wind: number;
+  /** Temperature in degrees Celsius. */
   temperatureCelsius: number;
 }
 

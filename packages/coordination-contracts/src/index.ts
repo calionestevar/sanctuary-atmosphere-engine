@@ -32,6 +32,7 @@ export interface InstanceSnapshot {
   conditions: {
     timeOfDayMinutes: number;
     weather: "clear" | "cloudy" | "rain" | "storm" | "snow" | "fog";
+    /** Wind speed in meters per second (m/s). */
     wind: number;
     temperatureCelsius: number;
   };

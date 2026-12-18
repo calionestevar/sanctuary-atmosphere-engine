@@ -90,3 +90,77 @@ export function advanceTemperature(input: TemperatureProcessInput): number {
     equilibriumTemperatureCelsius * (1 - decay)
   );
 }
+
+/**
+ * Inputs for deterministic wind-speed evolution.
+ *
+ * Wind speeds are expressed in meters per second (m/s).
+ * All durations are expressed in simulated seconds.
+ */
+export interface WindProcessInput {
+  currentWindSpeedMetersPerSecond: number;
+  equilibriumWindSpeedMetersPerSecond: number;
+  elapsedSimulatedSeconds: number;
+  timeConstantSeconds: number;
+}
+
+/**
+ * Advances simulated wind speed toward an equilibrium wind speed
+ * using first-order exponential relaxation.
+ *
+ * The equilibrium wind speed is supplied by the caller. This function
+ * does not acquire external observations or determine environmental targets.
+ */
+export function advanceWind(input: WindProcessInput): number {
+  const {
+    currentWindSpeedMetersPerSecond,
+    equilibriumWindSpeedMetersPerSecond,
+    elapsedSimulatedSeconds,
+    timeConstantSeconds,
+  } = input;
+
+  if (
+    !Number.isFinite(currentWindSpeedMetersPerSecond) ||
+    currentWindSpeedMetersPerSecond < 0
+  ) {
+    throw new RangeError(
+      "Current wind speed must be a finite non-negative number.",
+    );
+  }
+
+  if (
+    !Number.isFinite(equilibriumWindSpeedMetersPerSecond) ||
+    equilibriumWindSpeedMetersPerSecond < 0
+  ) {
+    throw new RangeError(
+      "Equilibrium wind speed must be a finite non-negative number.",
+    );
+  }
+
+  if (
+    !Number.isFinite(elapsedSimulatedSeconds) ||
+    elapsedSimulatedSeconds < 0
+  ) {
+    throw new RangeError(
+      "Elapsed simulated seconds must be a finite non-negative number.",
+    );
+  }
+
+  if (!Number.isFinite(timeConstantSeconds) || timeConstantSeconds <= 0) {
+    throw new RangeError("Time constant must be a finite positive number.");
+  }
+
+  if (
+    elapsedSimulatedSeconds === 0 ||
+    currentWindSpeedMetersPerSecond === equilibriumWindSpeedMetersPerSecond
+  ) {
+    return currentWindSpeedMetersPerSecond;
+  }
+
+  const decay = Math.exp(-elapsedSimulatedSeconds / timeConstantSeconds);
+
+  return (
+    currentWindSpeedMetersPerSecond * decay +
+    equilibriumWindSpeedMetersPerSecond * (1 - decay)
+  );
+}

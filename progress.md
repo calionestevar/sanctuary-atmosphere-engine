@@ -1,0 +1,117 @@
+# Development Progress
+
+Append-only record of completed and attempted development iterations.
+
+---
+
+## Milestone 4 — Persistent Environmental Instances and Zone Assignments
+
+**Status:** Completed
+
+**Commit:** `c616163 feat: complete persistent environmental instances and zone assignments`
+
+Established persistent environmental instances and zone assignments.
+
+---
+
+## Milestone 5 — Iteration 5.1: Canonical Simulated Time
+
+**Status:** Completed
+
+**Commit:** `f5a4f2a feat: establish canonical simulated time`
+
+### Implemented
+
+- Established canonical simulated-time advancement.
+- Separated pure simulation calculations from real-time clock ownership.
+- Established simulated seconds as the duration unit consumed by simulation-core advancement.
+- Established instance time-rate behavior.
+- Preserved pause and retirement behavior.
+- Ensured time-rate changes account for elapsed time under the previous rate.
+
+### Verification reported
+
+- `npm test` — 78 passing.
+- `npm run typecheck` — passed.
+- `npm run typecheck:tests` — passed.
+- `npm run lint` — passed.
+- `npm run format:check` — passed.
+- `npm run spellcheck` — 52 files, 0 issues.
+- `npm run build` — passed.
+- `git diff --check` and `git diff --cached --check` — passed.
+
+---
+
+## Milestone 5 — Iteration 5.2: Deterministic Temperature Evolution
+
+**Status:** Completed
+
+**Commit:** `3ea0a96 feat: add deterministic temperature evolution`
+
+### Implemented
+
+- Added `TemperatureProcessInput`.
+- Added `advanceTemperature()`.
+- Implemented first-order exponential relaxation toward a caller-supplied equilibrium temperature.
+- Preserved deterministic, pure-function behavior.
+- Added validation for temperatures, elapsed simulated seconds, and time constant.
+- Added numerical-stability handling for extreme finite values.
+- Added behavioral and regression tests.
+- Updated product requirements, implementation roadmap, and technical reference.
+
+### Verification reported
+
+- `npm test` — 105 passing.
+- `npm run typecheck` — passed.
+- `npm run typecheck:tests` — passed.
+- `npm run lint` — passed.
+- `npm run format:check` — passed.
+- `npm run spellcheck` — 53 files, 0 issues.
+- `git diff --check` — passed.
+- `npm run build` — passed, including TypeScript workspaces and Vite production build.
+
+### Architectural direction recorded
+
+External observations, interpreted environmental context, simulated environmental state, and presentation are separate concerns.
+
+External weather observations must not automatically overwrite simulated conditions. Temperature may gradually track an external equilibrium target, while precipitation and other variables remain independently configurable.
+
+Provider acquisition and outside-weather presentation remain outside Milestone 5's implementation scope.
+
+---
+
+## Milestone 5 — Iteration 5.3: Deterministic Wind Evolution
+
+**Status:** Completed
+
+### Implemented
+
+- Established `EnvironmentalConditions.wind` as wind speed in meters per second (m/s).
+- Applied the same unit to coordination snapshots without changing their serialized shape.
+- Added `WindProcessInput` and `advanceWind()` to `@sanctuary/simulation-core`.
+- Implemented deterministic first-order exponential relaxation toward a caller-supplied equilibrium wind speed.
+- Added behavioral and regression tests covering normal behavior, invalid inputs, partition consistency, and numerical edge cases.
+- Updated the technical reference to document the canonical wind representation.
+
+### Verification reported
+
+- `npm test` — 135 passing.
+- `npm run typecheck` — passed.
+- `npm run typecheck:tests` — passed.
+- `npm run lint` — passed.
+- `npm run format:check` — passed after formatting.
+- `npm run spellcheck` — 57 files, 0 issues.
+- `npm run build` — passed.
+- `git diff --check` — passed.
+
+**Commit:** Not yet committed.
+
+---
+
+## Progress-recording rules
+
+- Append entries rather than rewriting historical records.
+- Record actual changes, test results, and commit identifiers.
+- Distinguish completed work from planned or partially completed work.
+- Never record a quality gate as passed without its actual result.
+- Record failed or incomplete iterations so subsequent work can resume accurately.

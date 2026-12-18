@@ -428,6 +428,8 @@ External context may include:
 - Recent weather history.
 - Forecasts and other relevant information.
 
+**Wind representation:** The canonical `EnvironmentalConditions.wind` value represents wind speed in meters per second (m/s). This unit applies consistently to environmental state and coordination snapshots. Wind direction, gust speed, and turbulence are not represented by this scalar.
+
 ### External observations, simulation inputs, state, and presentation
 
 The system must distinguish four related but independent layers:

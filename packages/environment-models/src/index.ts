@@ -33,7 +33,7 @@ export interface EnvironmentalInstance {
   /** Timestamp of the latest simulated-time update. */
   simulatedAt: string;
 
-  /** Simulation speed relative to real time. 1 = real time, 60 = 60x. */
+  /** Simulated seconds per real second. 1 = real time, 60 = 60x. */
   timeRate: number;
 
   /** Whether simulation time is intentionally paused. */

@@ -9,7 +9,7 @@ import { isEnvironmentalConditions } from "@sanctuary/environment-models";
 import type { EnvironmentalInstanceRepository } from "./repository.js";
 
 export interface InstanceClockOptions {
-  /** Simulation speed relative to real time. Must be greater than zero. */
+  /** Simulated seconds per real second. Must be finite and greater than zero. */
   timeRate?: number;
 
   /** Whether the simulation clock starts paused. */
@@ -356,8 +356,7 @@ export class InstanceManager {
       ...current,
       conditions: advanceConditions(
         current.conditions,
-        elapsedSeconds,
-        current.timeRate,
+        elapsedSeconds * current.timeRate,
       ),
       simulatedAt: timestamp,
       updatedAt: timestamp,

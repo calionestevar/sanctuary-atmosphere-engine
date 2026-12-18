@@ -350,6 +350,22 @@ describe("InstanceManager", () => {
 
       expect(stored[0]?.conditions.timeOfDayMinutes).to.equal(610);
     });
+
+    it("converts real elapsed time using the instance time rate", async () => {
+      const manager = await createManager();
+
+      await manager.createInstance(
+        "woodland-1",
+        environment.id,
+        initialConditions,
+        start,
+        { timeRate: 0.5 },
+      );
+
+      const instance = await manager.getInstance("woodland-1", start + 120_000);
+
+      expect(instance?.conditions.timeOfDayMinutes).to.equal(601);
+    });
   });
 
   describe("time-rate changes", () => {

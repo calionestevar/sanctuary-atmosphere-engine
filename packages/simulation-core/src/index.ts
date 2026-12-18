@@ -1,22 +1,25 @@
 import type { EnvironmentalConditions } from "@sanctuary/environment-models";
 
 /**
- * Advances environmental conditions by a period of real time.
+ * Advances environmental conditions by a duration of simulated time.
  *
- * timeRate is a multiplier relative to real time:
- * - 60 = one simulated minute per real second
- * - 1 = one simulated minute per real minute
- * - 1440 = one simulated day per real minute
+ * elapsedSimulatedSeconds is expressed in simulated seconds, independent
+ * of the real-time clock or the instance's time rate.
  */
 export function advanceConditions(
   current: EnvironmentalConditions,
-  elapsedSeconds: number,
-  timeRate = 60,
+  elapsedSimulatedSeconds: number,
 ): EnvironmentalConditions {
-  const elapsed = Math.max(0, elapsedSeconds);
-  const rate = Math.max(0, timeRate);
+  if (
+    !Number.isFinite(elapsedSimulatedSeconds) ||
+    elapsedSimulatedSeconds < 0
+  ) {
+    throw new RangeError(
+      "Elapsed simulated seconds must be a finite non-negative number.",
+    );
+  }
 
-  const simulatedMinutesElapsed = (elapsed * rate) / 60;
+  const simulatedMinutesElapsed = elapsedSimulatedSeconds / 60;
 
   return {
     ...current,

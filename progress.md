@@ -110,7 +110,9 @@ Provider acquisition and outside-weather presentation remain outside Milestone 5
 
 ## Milestone 5 — Iteration 5.4: Reusable Environmental Process Abstraction
 
-**Status:** Completed; awaiting commit.
+**Status:** Completed
+
+**Commit:** `2d427fc refactor: extract shared environmental relaxation helper`
 
 ### Architectural evaluation
 
@@ -152,7 +154,50 @@ Provider acquisition and outside-weather presentation remain outside Milestone 5
 - `npm run build` — passed, including TypeScript workspaces and Vite production build.
 - `git diff --check` — passed.
 
-**Commit:** Not yet committed.
+---
+
+## Milestone 5 — Iteration 5.5: Simulated Time and Event Occurrence Contracts
+
+**Status:** Completed
+
+**Commit:** `19f84b3 feat: establish simulated time and event occurrence contracts`
+
+### Implemented
+
+- Added an absolute simulated-time counter to each Environmental Instance.
+- Established simulated seconds since the instance's timeline epoch as the canonical absolute time coordinate.
+- Added SQLite schema version 3 and persisted simulated time.
+- Updated instance creation, advancement, and recovery to maintain the counter.
+- Exposed absolute simulated time through the instance snapshot contract.
+- Added the renderer-independent `EnvironmentalEventOccurrence` domain contract.
+- Added shared validation for occurrence identity, type, simulated timestamp, optional phenomenon identity, and event data.
+- Documented occurrence and process separation in the technical reference.
+- Established that discrete occurrences record events while evolving behavior belongs to appropriate simulation processes.
+- Established meaningful variation and reproducibility as cross-domain simulation design principles.
+
+### Explicitly excluded
+
+- Event scheduling or generation.
+- Event-history persistence.
+- Phenomenon lifecycle management.
+- Weather or wildlife behavior simulation.
+- Presentation and audiovisual event handling.
+
+### Verification reported
+
+- `npm test` — 165 passing.
+- `npm run typecheck` — passed.
+- `npm run typecheck:tests` — passed.
+- `npm run lint` — passed.
+- `npm run format:check` — passed.
+- `npm run build` — passed.
+- `git diff --cached --check` — passed.
+
+**Commit:** `19f84b3 feat: establish simulated time and event occurrence contracts`
+
+**Push:** Verified on `origin/milestone-5/canonical-simulated-time`.
+
+---
 
 ## Progress-recording rules
 

@@ -22,6 +22,13 @@ export interface InstanceSnapshot {
   environmentId: string;
   revision: number;
   simulatedAt: string;
+
+  /** Simulation speed relative to real time. 1 = real time, 60 = 60x. */
+  timeRate: number;
+
+  /** Whether the instance's simulation clock is paused. */
+  paused: boolean;
+
   conditions: {
     timeOfDayMinutes: number;
     weather: "clear" | "cloudy" | "rain" | "storm" | "snow" | "fog";
@@ -30,15 +37,35 @@ export interface InstanceSnapshot {
   };
 }
 
+export type ZoneAssignmentAvailability =
+  "available" | "unavailable" | "unassigned";
+
 export type ServerMessage =
   | MessageEnvelope<"state", InstanceSnapshot>
-  | MessageEnvelope<"event", {
-      event: "connected" | "assignment-changed";
-      zoneId?: string;
-      instanceId?: string;
-    }>
-  | MessageEnvelope<"response", {
-      requestId: string;
-      ok: boolean;
-      error?: string;
-    }>;
+  | MessageEnvelope<
+      "event",
+      | {
+          event: "connected";
+          zoneId: string;
+        }
+      | {
+          event: "assignment-status" | "assignment-changed";
+          zoneId: string;
+          availability: ZoneAssignmentAvailability;
+          instanceId?: string;
+          assignmentKind?: "persistent" | "temporary";
+        }
+      | {
+          event: "connection-rejected";
+          zoneId?: string;
+          reason: string;
+        }
+    >
+  | MessageEnvelope<
+      "response",
+      {
+        requestId: string;
+        ok: boolean;
+        error?: string;
+      }
+    >;

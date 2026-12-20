@@ -1,0 +1,1014 @@
+# The Sanctuary — Atmosphere & Immersion Engine
+
+## Technical Reference v1.7
+
+**Document purpose:** Living architectural reference for the technical systems, software, programming, integrations, automation, and environmental simulation capabilities of The Sanctuary.
+
+**Revision:** 1.7
+**Updated:** December 8, 2026
+
+---
+
+# 1. Project Vision
+
+The Sanctuary's Atmosphere & Immersion Engine is intended to transform ordinary rooms into immersive environments that can be selected, coordinated, and changed at the push of a button.
+
+The system should be capable of creating the impression of being somewhere else through coordinated visual environments, sound, lighting, environmental effects, and eventually more advanced sensory elements.
+
+The experience should be dynamic rather than limited to static scenes. Environments should evolve naturally, respond to context, and maintain continuity over time.
+
+The system should ultimately support multiple environments operating simultaneously throughout the home, with the ability to share experiences across zones or operate independently.
+
+## Guiding principles
+
+1. **Immersion:** Create convincing, cohesive environments rather than collections of unrelated effects.
+2. **Flexibility:** Experiences should be selectable and changeable without rebuilding the underlying system.
+3. **Continuity:** Environments should evolve and maintain persistent state.
+4. **Modularity:** Environments, applications, hardware, and integrations should be independently extensible.
+5. **Interoperability:** Sanctuary systems should communicate through shared interfaces rather than bespoke connections.
+6. **Reliability:** Essential household and security functions must remain reliable and independent of optional immersive experiences.
+7. **Privacy:** Prefer local control and local data management where practical.
+8. **Scalability:** The architecture should support additional rooms, displays, sensors, devices, and environmental capabilities.
+9. **Graceful degradation:** A failure in one subsystem should not unnecessarily disable the others.
+10. **User control:** Automatic behavior must remain understandable, controllable, and overridable.
+
+---
+
+# 2. Established Home-Wide Requirements
+
+## 2.1 Independent and shared environmental experiences
+
+Every Sanctuary zone must be capable of selecting and operating an entirely different environment from every other zone.
+
+For example:
+
+- Office: Ancient Woodland in Erudôr, a quiet and calm evening.
+- Living room: A pirate ship deck in the rain.
+- Another zone: A snowy afternoon in the Swiss Alps.
+
+The architecture must also support:
+
+- Multiple zones sharing one environmental instance.
+- Different zones presenting different perspectives of the same instance.
+- Independent instances of the same environment.
+- Temporary synchronization between otherwise independent zones.
+- Selected groups of zones sharing an instance while other zones remain independent.
+- Dynamic reassignment between these configurations.
+
+## 2.2 Environmental instance and zone assignment capabilities
+
+A zone must be able to:
+
+- Start a new environmental instance.
+- Join an existing instance.
+- Leave an instance.
+- Switch to a different environment.
+- Synchronize with another zone.
+- Operate independently.
+- Temporarily synchronize for a shared event.
+- Use its own presentation and immersion settings.
+
+## 2.3 Environmental continuity
+
+Shared instances may eventually maintain common:
+
+- Geography and spatial coordinates.
+- Time and seasonal progression.
+- Weather systems.
+- Wildlife and persistent entities.
+- Environmental events.
+- Sound sources and spatial relationships.
+
+The architecture should permit these capabilities without requiring a fully explorable 3D world in the first implementation.
+
+## 2.4 Hardware flexibility
+
+Different zones may have different display sizes, orientations, resolutions, computing capabilities, audio equipment, and physical effects.
+
+The system must account for these differences without requiring identical hardware in every zone.
+
+---
+
+# 3. Family & Household Portal
+
+## 3.1 Reference project: The Burrow
+
+The Burrow, created by NetworkChuck, is the preferred starting reference for the Family & Household Portal.
+
+Repository: https://github.com/theNetworkChuck/the-burrow
+
+The Burrow provides a self-hosted family command center with capabilities such as:
+
+- Household calendar and countdowns.
+- Chores and rewards.
+- Groceries and dinner planning.
+- Family notes and messages.
+- Photos and memories.
+- Timers.
+- Music.
+- Household map and smart-home controls.
+- Wall-mounted dashboard.
+
+Its modular architecture and customization-oriented approach are particularly relevant.
+
+## 3.2 Established decisions
+
+- Adapt The Burrow to The Sanctuary.
+- Erudôr will be one visual theme.
+- Additional interchangeable themes will be developed.
+- Themes must remain separate from application functionality, household data, permissions, and behavior.
+- The system should support different themes across users, devices, and displays where practical.
+- Exact theme inheritance and user preference behavior remain open.
+
+## 3.3 Separation from the Atmosphere Engine
+
+The Family Portal and Atmosphere Engine are distinct applications.
+
+The Family Portal may request an environmental experience or display relevant environmental information, but it should not need to know how the Atmosphere Engine internally implements simulation, rendering, or audio.
+
+The Atmosphere Engine should not need to know how the Family Portal stores household calendars, chores, or family data.
+
+## 3.4 Spare Oom Integration
+
+The Spare Oom application (https://github.com/calionestevar/SpareOom) should be considered as a candidate application within the broader Sanctuary ecosystem, managing homeschool-planning and adjacent tasks.
+
+---
+
+# 4. Reference Projects and Their Roles
+
+## 4.1 Roomscape — Hands On Katie
+
+Repository: https://github.com/HandsOnKatie/Roomscape
+
+Roomscape is a reference for coordinated environmental presentation.
+
+Its architecture includes:
+
+- Central Node.js Conductor.
+- Browser-based control interface.
+- Browser-based display clients.
+- Home Assistant integration.
+- Music Assistant integration.
+- WebSocket state synchronization.
+- Coordinated display content, lighting, audio, effects, and transitions.
+
+Its strongest architectural ideas are:
+
+- Authoritative state management.
+- Hub-and-spoke coordination.
+- Reconnecting clients.
+- Coordinated presentation.
+- Modular theme and content organization.
+- Timed and randomized ambient events.
+
+### Limitations relevant to The Sanctuary
+
+Roomscape is primarily a media and smart-home orchestration system rather than a full environmental simulation engine.
+
+Its existing model centers on one room-wide active mode and a configured group of displays. Its global state model, global audio director, and display assignments would require substantial modification to support independent environmental instances and arbitrary zone combinations.
+
+### Current direction
+
+Build a new Atmosphere Engine core, borrowing and adapting Roomscape's useful presentation, synchronization, transition, audio, and device-integration concepts.
+
+Do not assume the entire Roomscape application should be forked and expanded wholesale.
+
+Individual components should be evaluated for reuse.
+
+## 4.2 The Burrow — NetworkChuck
+
+Repository: https://github.com/theNetworkChuck/the-burrow
+
+Role: Family & Household Portal reference and potential starting foundation.
+
+The Burrow is not intended to become the Atmosphere Engine.
+
+Its modular application architecture, local-first data model, integrations, and wall-dashboard concepts are useful references.
+
+## 4.3 Home Assistant
+
+Home Assistant is the leading candidate for the Sanctuary's physical device integration and automation backbone.
+
+Potential responsibilities:
+
+- Lighting and smart-device control.
+- Sensors and environmental measurements.
+- Physical-device automation.
+- Device availability and status.
+- Integration with security systems.
+- Routing commands to physical hardware.
+
+Home Assistant should not own the Atmosphere Engine's sophisticated environmental simulation or world state.
+
+---
+
+# 5. Sanctuary Coordination Layer
+
+## 5.1 Established decision
+
+Sanctuary applications and systems should communicate through a shared coordination interface rather than creating direct, bespoke integrations between every application.
+
+This is an architectural responsibility, not necessarily a single monolithic service.
+
+## 5.2 Communication concepts
+
+The interface should support:
+
+- **Commands:** Requests for a system to perform an action.
+- **Events:** Announcements that something has happened.
+- **State:** Current conditions and system status.
+- **Queries:** Requests for information.
+- **Permissions:** Authorization to perform actions or access information.
+
+Messages should use consistent structures for identifiers, timestamps, source and destination, payloads, errors, and authorization context.
+
+## 5.3 Architectural separation
+
+The Family Portal should be able to request an experience without knowing how the Atmosphere Engine implements it.
+
+The Atmosphere Engine should be able to request physical lighting changes without knowing the internal details of Home Assistant.
+
+Home Assistant should not need to know the internal simulation rules of an environment.
+
+## 5.4 Provisional topology
+
+The current working hypothesis is:
+
+- Sanctuary Coordination Layer: shared system communication.
+- Atmosphere Engine: environmental experience and simulation.
+- Home Assistant: physical device integration and automation.
+- Music Assistant or another appropriate service: audio playback.
+- Family Portal: household interaction and command interface.
+
+The exact messaging protocol, event transport, deployment topology, and technology choices remain open.
+
+---
+
+# 6. Atmosphere Engine Architecture
+
+## 6.1 Core responsibility
+
+The Atmosphere Engine owns:
+
+- Environmental definitions.
+- Environmental instances.
+- Environmental state and continuity.
+- Time, weather, ecology, wildlife, and events.
+- Zone assignments.
+- Environmental transitions.
+- Experience orchestration.
+- Presentation instructions.
+- Synchronization between zones and instances.
+- Environment definition version compatibility.
+- Stable zone identity and independent zone assignment management.
+- Persistent and temporary zone assignments.
+- Definition-version-aware instance restoration and migration.
+- Stable zone identity and zone lifecycle.
+- Persistent and temporary zone assignment management.
+- Effective assignment resolution using active assignment records and activation order.
+- Experience lifecycle and orchestration, including concurrent experiences.
+- Experience compatibility and presentation-resource coordination.
+
+## 6.2 Environment Definition
+
+An Environment Definition describes what an environment is and how it behaves.
+
+It may include:
+
+- Geography and terrain.
+- Vegetation and wildlife.
+- Climate and ecological rules.
+- Environmental assets.
+- Audio resources.
+- Visual resources.
+- Behavior definitions.
+- Environmental events.
+- Supported presentation capabilities.
+
+Examples:
+
+- Ancient Woodland — Erudôr.
+- Pirate Ship — Open Sea.
+- Swiss Alps.
+- Enchanted Library.
+
+An Environment Definition is reusable and does not represent one particular evolving occurrence.
+
+Environment Definitions should be versioned. An Environmental Instance should retain its association with the specific definition version under which it was created. Introducing a newer definition version should not silently change the behavior or interpretation of existing instances.
+
+When restoring an instance, the system should verify compatibility with its associated definition version. Incompatible instances require an explicit migration or should fail safely without silently discarding or reinterpreting their state.
+
+## 6.3 Environmental Instance
+
+An Environmental Instance represents one particular evolving occurrence of an Environment Definition.
+
+It owns:
+
+- Current environmental time.
+- Season and weather.
+- Ecological conditions.
+- Wildlife activity.
+- Active environmental events.
+- Persistent environmental state.
+- Instance history and continuity.
+
+Multiple independent instances may use the same Environment Definition.
+
+For example, two instances of Ancient Woodland may have different times, seasons, weather, and wildlife activity.
+
+Each Environmental Instance should retain its Environment Definition version association as part of its persistent identity and state.
+
+Instance lifecycle and state should remain independent of the zones currently assigned to that instance. Removing or changing a zone assignment should not implicitly modify, synchronize, or retire the instance.
+
+## 6.4 Zone Assignment
+
+A Zone represents a stable physical or logical presentation location. Its identity is independent of the Environmental Instance it presents and the presentation systems assigned to it.
+
+Zone Assignment is a distinct domain responsibility. It determines which Environmental Instance a zone should currently present without owning or modifying that instance's simulation state or lifecycle.
+
+A zone supports:
+
+- One persistent environment assignment.
+- Zero or more active temporary environment replacements.
+- Explicit assignment identity and lifecycle.
+- Effective assignment resolution based on the active assignments and their activation order.
+
+The most recently activated temporary replacement that remains active takes precedence.
+
+Ending a temporary replacement removes or ends only that assignment. Other active replacements remain in effect. When no temporary replacement remains active, the zone resolves to its current persistent assignment.
+
+Temporary replacements may end out of order. The system must resolve the effective assignment from the remaining active records rather than relying on a saved previous-instance snapshot.
+
+Changing the persistent assignment while temporary replacements are active changes the eventual restoration target without displacing the currently effective temporary replacement.
+
+Assignments must reference eligible Environmental Instances. An unavailable or retired assigned instance must not cause its assignment to be silently discarded. The resulting failure and recovery policy remains to be defined.
+
+Zone Assignment Management is independent of Environmental Instance creation, simulation, and retirement. It is also distinct from Experience Orchestration.
+
+## 6.5 Experience
+
+An Experience is a first-class orchestration concept representing a coordinated presentation or interaction involving one or more Environmental Instances, zones, and presentation capabilities.
+
+An Experience does not own the simulation state or lifecycle of the Environmental Instances it references. It does not replace the Zone Assignment Manager.
+
+An Experience may:
+
+- Overlay an existing environment with additional presentation or interaction behavior.
+- Temporarily replace a zone's assigned environment.
+- Coordinate multiple zones or Environmental Instances.
+
+A temporary environment replacement changes the effective Zone Assignment. An overlay adds presentation or interaction behavior without replacing the underlying environment assignment.
+
+The Experience Orchestrator manages experience activation, duration, dependencies, priorities, and termination. It must support multiple compatible active experiences.
+
+Ending or failing one experience must not inadvertently terminate, alter, or destroy unrelated active experiences or Environmental Instances.
+
+Compatibility, priority arbitration, resource ownership, and presentation composition require explicit policies. Those detailed policies remain future design work.
+
+## 6.6 Zone Presentation
+
+Zone Presentation describes how a zone presents its effective Environmental Instance and any applicable experience overlays. It does not own the zone's persistent or temporary assignments.
+
+It determines:
+
+- Assigned displays and rendering clients.
+- Visual perspectives and content.
+- Audio outputs and spatial sound.
+- Lighting instructions.
+- Physical effects where supported.
+- Rendering quality and performance settings.
+- Transitions and immersion level.
+
+A zone can be assigned to any compatible Environmental Instance.
+
+Zone identity should remain stable independently of its current Environmental Instance and Zone Presentation assignments. Assignment changes must not change the identity of the zone.
+
+Persistent assignments and temporary replacements must be represented distinctly. The most recently activated temporary replacement that remains active takes precedence. Temporary replacements may end out of order without disturbing other active replacements. When no temporary replacements remain, the zone resolves to its current persistent assignment. Changing the persistent assignment while temporary replacements are active changes the eventual restoration target. Unavailable-assignment failure and recovery behavior remains subject to the open technical policy.
+
+## 6.7 Internal coordination
+
+The Atmosphere Engine should have its own internal coordinator, conceptually similar to Roomscape's Conductor.
+
+This coordinator owns the Atmosphere Engine's internal state and manages communication between:
+
+- Environment library.
+- Instance manager.
+- Zone manager.
+- Simulation systems.
+- Audio and visual directors.
+- Rendering clients.
+- Device adapters.
+
+The Zone Assignment Manager and future Experience Orchestrator within the internal coordinator have distinct responsibilities apart from the Instance Manager and presentation directors.
+
+The coordinator must remain distinct from the Sanctuary-wide Coordination Layer.
+
+---
+
+# 7. Environmental Awareness and Simulation
+
+## 7.1 Environmental selection versus environmental context
+
+These are separate concepts.
+
+**Environmental selection:** The user chooses the world or place they want to experience.
+
+**Environmental context:** External information and internal environmental rules influence how that world evolves.
+
+External context may include:
+
+- Local weather.
+- Temperature.
+- Humidity.
+- Wind.
+- Precipitation.
+- Sunrise and sunset.
+- Time of day.
+- Season.
+- Recent weather history.
+- Forecasts and other relevant information.
+
+## 7.2 Ecological interpretation
+
+External conditions should influence the selected environment in a contextually appropriate way.
+
+For example, local rain should not simply cause a generic rain overlay. In Ancient Woodland, it might influence:
+
+- Soil and vegetation moisture.
+- Water sounds.
+- Leaf movement.
+- Wildlife behavior.
+- Cloud cover and lighting.
+- Streams and other water features.
+
+Manual overrides must always be possible.
+
+For example, the user may choose a bright summer afternoon in Erudôr even when it is snowing outside.
+
+## 7.3 Simulation and presentation separation
+
+**Established architectural direction:** Environmental simulation must remain independent of rendering and presentation clients.
+
+The world should continue evolving even if a display is turned off or disconnected.
+
+Display reconnection must not restart the environmental instance.
+
+A zone joining an existing instance should receive its current state rather than create a new simulation.
+
+## 7.4 Proposed simulation model
+
+**Provisional recommendation:** Use a hybrid event-driven and time-stepped simulation model.
+
+Time-stepped updates are suitable for continuous processes such as:
+
+- Weather progression.
+- Wind.
+- Water movement.
+- Environmental conditions.
+- Gradual ecological changes.
+
+Event-driven updates are suitable for:
+
+- Wildlife calls and behavior events.
+- Storms beginning or ending.
+- Seasonal events.
+- Environmental discoveries.
+- Other discrete occurrences.
+
+Scheduled and probabilistic behavior should create natural variation without predictable repetition.
+
+Persistent state should preserve meaningful environmental changes through restarts.
+
+Environmental instances should support independent clocks, pausing, acceleration, synchronization, and manual overrides.
+
+**Instance clocks and continuity**
+
+Each Environmental Instance maintains its own simulated clock, independently of server wall-clock time and presentation-client clocks.
+
+The simulated clock advances according to the instance's configured time rate. A time-rate change takes effect from the moment it is applied: elapsed time before the change is calculated using the previous rate, and subsequent elapsed time uses the new rate.
+
+Pausing is represented independently of the configured time rate. Pausing must not discard the configured rate, and resuming must not introduce unintended elapsed-time jumps.
+
+The initial implementation calculates progression from timestamps rather than relying on timer callback frequency. This allows instances to recover after service restarts and account for elapsed offline time.
+
+An intentionally paused instance remains paused during offline periods. Active instances continue their simulated progression across downtime according to their persisted clock configuration.
+
+## 7.5 Simulation subsystems
+
+Potential independent subsystems:
+
+| Subsystem            | Responsibility                                          |
+| -------------------- | ------------------------------------------------------- |
+| Time and seasons     | Environmental clock and seasonal progression            |
+| Weather and climate  | Temperature, precipitation, wind, humidity, cloud cover |
+| Ecology              | Vegetation, habitats, natural cycles                    |
+| Wildlife             | Activity schedules, movement, behavior, sound events    |
+| Environmental events | Storms, fog, migrations, unusual events                 |
+| World state          | Persistent conditions and history                       |
+| External context     | Local weather, sunrise/sunset, forecasts, other data    |
+
+The simulation should use levels of detail rather than continuously simulating every object.
+
+Broad environmental conditions, localized active behavior, and presentation-level effects can be managed at different levels of fidelity.
+
+---
+
+# 8. Rendering and Presentation Technology
+
+## 8.1 Established architectural principle
+
+The Atmosphere Engine's simulation and coordination logic should not depend on a particular rendering engine.
+
+Rendering technology should be replaceable or expandable without requiring the environmental simulation to be rebuilt.
+
+The system should support multiple renderer types and different hardware capabilities across zones.
+
+## 8.2 Candidate rendering technologies
+
+No rendering engine has been selected.
+
+### Unreal Engine 5
+
+Candidate for the most visually ambitious environments.
+
+Strengths:
+
+- High-fidelity real-time rendering.
+- Lumen dynamic global illumination and reflections.
+- Nanite virtualized geometry.
+- Advanced materials, lighting, and visual effects.
+
+Considerations:
+
+- Meaningful GPU requirements.
+- Native application deployment and maintenance.
+- Multiple independent rendering workloads must be managed carefully.
+
+### Unity
+
+Candidate for a versatile rendering and simulation ecosystem.
+
+Strengths:
+
+- HDRP advanced rendering.
+- Unity ECS/DOTS data-oriented simulation framework.
+- Mature tooling and broad platform support.
+
+Considerations:
+
+- Rendering pipeline and hardware requirements.
+- ECS introduces additional architectural and development complexity.
+- Must be evaluated against Unreal for the desired visual quality.
+
+### Godot
+
+Open-source alternative.
+
+Strengths:
+
+- Forward+, Mobile, and Compatibility renderers.
+- Native desktop rendering options.
+- Open-source ecosystem and control over the stack.
+
+Considerations:
+
+- Its web Compatibility renderer has fewer advanced rendering features than desktop Forward+.
+- Must be evaluated against the visual ambitions of The Sanctuary.
+
+### Babylon.js
+
+Candidate for browser-based 3D display clients and prototypes.
+
+Strengths:
+
+- WebGL and WebGPU support.
+- Scene graph, animation, particles, audio, physics integrations, and tooling.
+- Browser deployment and distributed display potential.
+
+Considerations:
+
+- Browser and GPU limitations.
+- WebGPU feature and device compatibility.
+- High-end visual quality must be tested against native rendering.
+
+### Three.js
+
+Candidate for browser-based rendering.
+
+Strengths:
+
+- Flexible 3D graphics library.
+- WebGPU renderer with WebGL 2 fallback.
+- Node-based materials and TSL shader language.
+
+Considerations:
+
+- More rendering and application architecture may need to be developed directly.
+- WebGPU renderer has ongoing feature and migration limitations.
+
+## 8.3 Current rendering recommendation
+
+**Provisional direction:** Do not commit to one universal renderer.
+
+Investigate:
+
+- Unreal Engine 5 for high-fidelity environments.
+- Babylon.js for browser-based 3D clients and prototypes.
+- Unity as an alternative high-fidelity and simulation ecosystem.
+- Godot as an open-source alternative.
+
+The system should allow lightweight browser clients and more powerful native rendering clients to coexist.
+
+Roomscape's existing browser-based display clients and media orchestration concepts remain useful for appropriate experiences, even if a more advanced rendering engine is introduced.
+
+## 8.4 Rendering workload management
+
+The system should not assume every environmental instance needs a separate full rendering process.
+
+A rendering host may serve several zones where hardware and workload allow.
+
+Rendering workloads should be assigned according to:
+
+- Available GPU and CPU resources.
+- Display resolution and refresh rate.
+- Environment complexity.
+- Visual quality requirements.
+- Number of simultaneous views.
+- Hardware and client capabilities.
+
+Simulation and rendering workloads should scale independently.
+
+A rendering failure should not corrupt environmental state.
+
+---
+
+# 9. 3D Assets and Scene Interchange
+
+## 9.1 OpenUSD
+
+OpenUSD is a candidate technology for organizing and exchanging 3D assets and scene descriptions.
+
+It is not a rendering or environmental simulation engine.
+
+Potential uses:
+
+- Reusable 3D asset packages.
+- Complex scene composition.
+- Layering and non-destructive overrides.
+- Interchange between modeling and rendering tools.
+- Large environment organization.
+- Deferred loading of scene content.
+
+**Provisional recommendation:** Investigate OpenUSD as a potential asset and scene interchange standard, but do not make the simulation core dependent on it.
+
+Environment Definitions should remain conceptually independent of any particular asset format.
+
+---
+
+# 10. Audio Architecture
+
+The Atmosphere Engine should own environmental audio intentions and coordinate audio presentation.
+
+Potential capabilities:
+
+- Ambient soundscapes.
+- Continuous background loops.
+- Spatial audio sources.
+- Randomized environmental accents.
+- Directional and targeted playback.
+- Sound sweeps.
+- Event-triggered sounds.
+- Zone-specific audio.
+- Shared spatial audio across synchronized zones.
+
+Roomscape's spatial targeting and randomized accent concepts are valuable references.
+
+The audio director should become instance-aware.
+
+Each Environmental Instance should maintain its own audio context and event timeline.
+
+Independent environmental instances should not interfere with each other's audio scheduling.
+
+Physical audio outputs should be resolved through zone assignments and device capabilities.
+
+Audio scheduling should be instance-aware. Events and schedules should follow the appropriate Environmental Instance's simulated timeline, accounting for its time rate, pause state, and synchronization behavior.
+
+Event scheduling and audio playback are separate concerns. Playback duration and playback rate should remain independently controllable unless an experience explicitly requires audio playback itself to follow simulated time.
+
+Renderer and audio clients must not become the authoritative owners of environmental event timing.
+
+---
+
+# 11. Lighting and Physical Effects
+
+The Atmosphere Engine should determine the environmental lighting intentions, while Home Assistant or appropriate device adapters operate the physical hardware.
+
+Lighting may respond to:
+
+- Environmental time of day.
+- Weather.
+- Season.
+- Environmental events.
+- Scene transitions.
+- User preferences and overrides.
+
+Semantic lighting instructions should be preferred over direct device-specific instructions.
+
+For example, an environment should request a suitable ambient lighting state rather than hardcode a particular bulb identifier.
+
+Zone-level physical-device assignments should resolve conflicts when multiple requests affect the same physical resources.
+
+Potential future physical effects include:
+
+- Air movement.
+- Temperature changes.
+- Other sensory effects.
+
+These are exploratory capabilities, not established implementation requirements.
+
+Environmental lighting should be represented as semantic intent independently of physical device commands.
+
+The Atmosphere Engine determines the desired environmental lighting state. Home Assistant or other device adapters translate that intent into supported physical commands.
+
+Physical-device integrations should not become authoritative for environmental simulation or presentation state. Device availability, command failures, and conflicting physical-device assignments should be handled without corrupting the authoritative environmental state.
+
+---
+
+# 12. Abode and Security Boundaries
+
+Abode should retain responsibility for its native security functions.
+
+Home Assistant may expose relevant security status, sensor states, and events to the wider Sanctuary.
+
+Security-related functions should remain reliable independently of the Atmosphere Engine and Family Portal.
+
+The Atmosphere Engine must not be allowed to interfere with security arming, disarming, alarm handling, or other essential security operations.
+
+The official Home Assistant Abode integration is cloud-connected; local independence and latency should not be assumed.
+
+---
+
+# 13. Reliability, Privacy, and Data Management
+
+The system should prioritize local-first operation where practical.
+
+Key requirements:
+
+- Persistent environmental state.
+- Reliable reconnection and resynchronization.
+- Graceful recovery after service restarts.
+- Separation of essential and optional services.
+- Authentication and authorization for control interfaces.
+- No unnecessary internet exposure.
+- Secure handling of integration credentials.
+- Clear permissions and user roles.
+- Logging and diagnostics.
+- Backup and restore procedures.
+- Controlled updates and versioning.
+
+The Atmosphere Engine should preserve simulation continuity when presentation clients disconnect.
+
+Home security and essential household functions must not depend on the availability of the immersive systems.
+
+**Initial persistence implementation**
+
+SQLite using better-sqlite3 is the approved initial persistence technology for the Atmosphere Engine. Persistence is responsible for retaining authoritative environmental instance state and supporting restoration after service restarts.
+
+This is an initial implementation decision, not a permanent requirement that all future Sanctuary services use SQLite.
+
+**Initialization and readiness**
+
+The Atmosphere Engine must restore and validate the persisted authoritative state required for normal operation before reporting itself ready or accepting normal state-changing requests.
+
+If required persisted state is unavailable or invalid, the service must remain unavailable for normal operations and report the initialization failure explicitly.
+
+**Integration failure isolation**
+
+External integration failures must be isolated so they do not unnecessarily compromise environmental simulation, authoritative state, or unrelated integrations. Degraded capabilities and failures must be observable, with defined recovery behavior.
+
+---
+
+# 14. Provisional Technical Direction
+
+The current preferred architecture is:
+
+1. A shared Sanctuary Coordination Layer.
+2. A distinct Atmosphere Engine with its own internal coordinator.
+3. An Environment Library containing reusable definitions and assets.
+4. An Instance Manager manages Environmental Instance creation, state, simulation lifecycle, and persistence.
+5. A Zone Assignment Manager manages stable zone identities, persistent assignments, temporary replacements, activation order, and effective assignment resolution.
+6. A renderer-independent Environmental Simulation Core.
+7. An Experience Orchestrator manages experience activation, dependencies, duration, priorities, concurrent operation, and termination. This is a future capability, not a Milestone 4 deliverable.
+8. Experience Directors for visuals, audio, lighting, transitions, and effects.
+9. Multiple types of presentation clients.
+10. Presentation Coordinator coordinates presentation intentions from the effective environment and active experiences, including visual, audio, lighting, transition, and effect instructions.
+11. Home Assistant as the leading physical device integration backbone.
+12. A separate Family & Household Portal adapted from The Burrow.
+
+The preferred implementation strategy is a new Atmosphere Engine core informed by Roomscape rather than a wholesale expansion of Roomscape's global-state architecture.
+
+The initial implementation uses Node.js and TypeScript for the server, React and Vite for the presentation client, WebSockets for the current client coordination prototype, and SQLite (better-sqlite3) for initial persistence.
+
+These choices describe the current implementation baseline. They do not establish permanent technology requirements for every future subsystem.
+
+The production Sanctuary Coordination Layer protocol and topology, rendering engine, simulation framework, deployment model, and asset interchange format remain open for evaluation.
+
+---
+
+# 15. Open Technical Questions
+
+## Rendering
+
+- Should Unreal Engine 5 be the primary high-fidelity rendering candidate?
+- How does Unity HDRP compare for our intended visual quality and hardware?
+- Can Babylon.js provide sufficient quality for some immersive zones?
+- What should remain browser-based?
+- Should rendering be hosted centrally, locally per zone, or through a hybrid deployment?
+
+## Simulation
+
+- What should own environmental time and progression?
+- How should simulation clocks and progression scale across different simulation subsystems?
+- What persistence and migration strategy should support future changes to Environment Definitions and instance schemas?
+- What backup, retention, and historical-state capabilities will be required?
+- What simulation frequency is needed for different environmental systems?
+- How should ecology, wildlife, weather, and events interact?
+- What level of simulation detail is appropriate for different hardware and environments?
+
+## Asset management
+
+- Should OpenUSD become the standard scene interchange format?
+- How should Environment Packages be structured?
+- How should assets be shared and cached between zones?
+- How should asset versioning and dependencies work?
+
+## Architecture and deployment
+
+- What production architecture should the Atmosphere Engine's internal coordinator use as system complexity grows?
+- What protocol and event transport should the Sanctuary Coordination Layer adopt?
+- How should initialization, recovery, and readiness be coordinated if the system becomes distributed?
+- How should simulation and rendering workloads be distributed?
+- How should multiple rendering clients share resources?
+- How should physical-device conflicts be resolved?
+- Should Sanctuary eventually provide shared identity, household membership, and theme services for independently deployable applications?
+- Should Spare Oom integrate with the Family & Household Portal, remain standalone, or become a separate Sanctuary application?
+- Which existing Spare Oom capabilities and data models should be preserved or redesigned if integration is pursued?
+- What failure, recovery, and presentation behavior should apply when a persistent or temporary zone assignment references an Environmental Instance that becomes retired, unavailable, or incompatible?
+
+---
+
+# 16. Decision Register
+
+## Established decisions
+
+- The Burrow is the starting reference for the Family & Household Portal.
+- Erudôr will be one interchangeable portal theme.
+- Portal themes remain separate from application functionality and data.
+- Sanctuary applications use a shared coordination interface.
+- The Atmosphere Engine is distinct from the Family Portal.
+- The Atmosphere Engine owns environmental state and simulation.
+- Home Assistant is the leading candidate for physical device integration and automation.
+- Roomscape's Conductor is a useful architectural reference, but its global-state model is insufficient for Sanctuary requirements.
+- Zones can select entirely different environments simultaneously.
+- Multiple zones can share one environmental instance.
+- Multiple independent instances of the same environment can coexist.
+- Zones can dynamically join, leave, and switch environmental instances.
+- Environment Definition, Environmental Instance, and Zone Presentation are distinct concepts.
+- Simulation state must remain independent of rendering clients.
+- The system must support different rendering and presentation capabilities across zones.
+- Environmental Instances retain their associated Environment Definition version.
+- Definition compatibility must be verified during restoration; incompatible instances require explicit migration or safe failure.
+- Zone identity is independent of instance and presentation assignments.
+- Zone assignment management is independent of Environmental Instance lifecycle and state.
+- Persistent and temporary zone assignments are distinct concepts.
+- Environmental Instances maintain independent simulated clocks and support configured time rates, pause, and offline progression.
+- Audio event scheduling is associated with Environmental Instance timelines.
+- Environmental lighting intent is separate from physical device commands.
+- External integration failures must be isolated from unrelated core capabilities.
+- Required persisted authoritative state must be restored and validated before normal operation is available.
+- SQLite using better-sqlite3 is the approved initial persistence technology.
+- Node.js and TypeScript are the current server implementation baseline.
+- React and Vite are the current presentation-client implementation baseline.
+- Zone assignments are explicit records managed independently of Environmental Instance lifecycle and state.
+- A zone has one persistent environment assignment and may have multiple active temporary replacements.
+- The most recently activated active temporary replacement takes precedence.
+- Temporary replacements may end out of order without disturbing other active replacements.
+- Changing a persistent assignment during temporary replacements changes the eventual restoration target.
+- Temporary environment replacement and experience overlay are distinct behaviors.
+- Experience is a first-class orchestration concept, separate from Environmental Instance, Zone Assignment, and Zone Presentation.
+- Compatible experiences may operate concurrently; ending one experience must not destroy unrelated active experiences or Environmental Instances.
+- The Experience Orchestrator does not own Environmental Instance simulation state.
+
+## Provisional directions
+
+- Build a new Atmosphere Engine core rather than expanding Roomscape wholesale.
+- Preserve and adapt useful Roomscape presentation and orchestration components.
+- Use a hybrid event-driven and time-stepped simulation model.
+- Keep simulation independent of rendering technology.
+- Support multiple renderer types.
+- Evaluate Unreal Engine 5 for high-fidelity rendering.
+- Evaluate Babylon.js for browser-based rendering.
+- Compare Unity and Godot as alternatives.
+- Investigate OpenUSD for asset and scene interchange.
+- Manage simulation and rendering workloads independently.
+- The initial SQLite persistence implementation may be replaced or supplemented if future scale or requirements justify it.
+- The current WebSocket coordination implementation is a prototype baseline, not a final Sanctuary-wide messaging architecture.
+
+## Not yet decided
+
+- Primary rendering engine.
+- Simulation framework.
+- Message broker and communication protocol.
+- Asset interchange standard.
+- Hardware deployment topology.
+- Rendering host allocation strategy.
+- Exact simulation fidelity and update frequencies.
+
+---
+
+# 17. Research References
+
+**Roomscape**
+
+- https://github.com/HandsOnKatie/Roomscape
+- https://github.com/HandsOnKatie/Roomscape/blob/main/docs/GUIDE.md
+
+**The Burrow**
+
+- https://github.com/theNetworkChuck/the-burrow
+
+**Unreal Engine**
+
+- https://dev.epicgames.com/documentation/unreal-engine/
+- https://dev.epicgames.com/documentation/unreal-engine/hardware-and-software-specifications-for-unreal-engine
+
+**Unity**
+
+- https://docs.unity.com/
+- https://unity.com/ecs
+
+**Godot**
+
+- https://docs.godotengine.org/en/stable/tutorials/rendering/renderers.html
+
+**Babylon.js**
+
+- https://doc.babylonjs.com/
+- https://doc.babylonjs.com/setup/support/webGPU
+
+**Three.js**
+
+- https://threejs.org/manual/pages/webgpurenderer
+
+**OpenUSD**
+
+- https://openusd.org/release/intro.html
+
+**NVIDIA Omniverse**
+
+- https://docs.nvidia.com/omniverse/
+
+**Home Assistant**
+
+- https://www.home-assistant.io/
+
+---
+
+# 18. Revision History
+
+## v1.7 — December 8, 2026
+
+Established Zone Assignment and Experience as distinct architectural responsibilities and clarified their relationship to Environmental Instance lifecycle and Zone Presentation.
+
+Updates include:
+
+- Explicit persistent and temporary zone assignment records.
+- Activation-order-based temporary replacement precedence and restoration.
+- Support for out-of-order temporary assignment termination.
+- Persistent assignment changes while temporary replacements are active.
+- Experience as a first-class orchestration concept.
+- Explicit distinction between temporary environment replacement and experience overlay.
+- Concurrent compatible experiences and isolation of unrelated experience lifecycles.
+- A defined architectural boundary between Milestone 4 assignment work and future Experience Orchestration.
+- Updated established decisions and unresolved assignment-failure policy.
+
+The revision does not finalize experience conflict arbitration, presentation-resource composition, or unavailable-assignment recovery behavior.
+
+## v1.6 — December 7, 2026
+
+Reconciled the architectural reference with the current Product Requirements Document and implementation decisions.
+
+Updates include:
+
+- Environment Definition version compatibility and instance version association.
+- Stable zone identity and independent assignment lifecycle.
+- Persistent and temporary zone assignments.
+- Explicit instance clock, time-rate, pause, and offline progression behavior.
+- Instance-aware audio scheduling.
+- Semantic lighting intent separated from physical device commands.
+- SQLite (`better-sqlite3`) approved as the initial persistence technology.
+- Current Node.js, TypeScript, React, and Vite implementation baseline.
+- Explicit integration failure isolation and initialization readiness requirements.
+- Updated open questions and decision register.
+
+The revision preserves the original architectural direction and does not imply that provisional renderer, simulation framework, coordination protocol, or deployment decisions have been finalized.

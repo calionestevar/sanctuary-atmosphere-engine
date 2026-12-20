@@ -10,6 +10,7 @@ lerna-debug.log*
 report.[0-9]*.[0-9]*.[0-9]*.[0-9]*.json
 
 # Runtime data
+.data/
 pids
 *.pid
 *.seed
@@ -82,6 +83,7 @@ out
 .nuxt
 dist
 .output
+**/dist/
 
 # NitroJS
 .nitro/

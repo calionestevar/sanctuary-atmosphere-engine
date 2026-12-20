@@ -1,0 +1,41 @@
+{
+  "version": "0.2",
+  "language": "en",
+  "words": [
+    "Sanctuary",
+    "Erudôr",
+    "Roomscape",
+    "WebSocket",
+    "WebSockets",
+    "TypeScript",
+    "JavaScript",
+    "NodeNext",
+    "Vite",
+    "Mocha",
+    "Chai",
+    "ESLint",
+    "Prettier",
+    "CSpell",
+    "tsx",
+    "timeRate",
+    "simulatedAt",
+    "lastAdvancedAt",
+    "environmentId",
+    "instanceId",
+    "spatialization",
+    "unassigning",
+    "explorable",
+    "Nanite",
+    "HDRP",
+    "Omniverse",
+    "lifecycles"
+  ],
+  "ignorePaths": [
+    "**/node_modules/**",
+    "**/dist/**",
+    "**/coverage/**",
+    "**/*.tsbuildinfo",
+    ".git/**",
+    "package-lock.json"
+  ]
+}

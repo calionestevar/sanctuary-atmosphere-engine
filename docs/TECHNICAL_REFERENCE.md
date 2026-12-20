@@ -498,6 +498,18 @@ Event-driven updates are suitable for:
 - Environmental discoveries.
 - Other discrete occurrences.
 
+**Occurrence and process separation**
+
+A discrete environmental occurrence records that an event happened at a particular point on an Environmental Instance's simulated timeline. It does not, by itself, define or simulate the complete behavior or consequences of the phenomenon associated with that occurrence.
+
+Ongoing and evolving behavior belongs to the appropriate environmental simulation processes. An occurrence may initiate, terminate, or otherwise relate to those processes, but should not become a container for all of their evolving state.
+
+Individual simulated phenomena should exhibit meaningful variation rather than repeatedly following an identical predefined sequence. Their development should remain coherent over time and respond appropriately to relevant environmental conditions and simulation context.
+
+Where stochastic behavior is used, it should contribute to plausible variation rather than arbitrary changes. Simulation design should preserve the ability to reproduce behavior where determinism is required for testing, recovery, or continuity.
+
+This separation applies across environmental simulation domains, including weather, wildlife, ecology, and other discrete or evolving phenomena.
+
 Scheduled and probabilistic behavior should create natural variation without predictable repetition.
 
 Persistent state should preserve meaningful environmental changes through restarts.

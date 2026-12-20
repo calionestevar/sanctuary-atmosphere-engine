@@ -3,7 +3,7 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import Database from "better-sqlite3";
 
-const CURRENT_SCHEMA_VERSION = 2;
+const CURRENT_SCHEMA_VERSION = 3;
 
 const DEFAULT_DATABASE_PATH = resolve(
   dirname(fileURLToPath(import.meta.url)),
@@ -185,6 +185,30 @@ export class SqliteDatabase {
             VALUES (?, ?)`,
           )
           .run(2, new Date().toISOString());
+      });
+
+      applyMigration.immediate();
+    }
+
+    // Migration 3: absolute simulated-time counter.
+    const afterMigrationTwo = this.connection
+      .prepare("SELECT MAX(version) AS version FROM schema_migrations")
+      .get() as { version: number | null };
+
+    if ((afterMigrationTwo.version ?? 0) < 3) {
+      const applyMigration = this.connection.transaction(() => {
+        this.connection.exec(`
+          ALTER TABLE environmental_instances
+          ADD COLUMN simulated_time_seconds REAL NOT NULL DEFAULT 0
+            CHECK (simulated_time_seconds >= 0);
+        `);
+
+        this.connection
+          .prepare(
+            `INSERT INTO schema_migrations (version, applied_at)
+            VALUES (?, ?)`,
+          )
+          .run(3, new Date().toISOString());
       });
 
       applyMigration.immediate();

@@ -22,6 +22,7 @@ describe("SqliteInstanceRepository", () => {
     status: "active",
     retiredAt: null,
     simulatedAt: "2026-12-06T12:00:00.000Z",
+    simulatedTimeSeconds: 0,
     timeRate: 60,
     paused: false,
     lastAdvancedAt: "2026-12-06T12:00:00.000Z",
@@ -76,7 +77,7 @@ describe("SqliteInstanceRepository", () => {
       }>;
 
       expect(migrations.map((migration) => migration.version)).to.deep.equal([
-        1, 2,
+        1, 2, 3,
       ]);
 
       expect(tables.map((table) => table.name).sort()).to.deep.equal([
@@ -89,6 +90,187 @@ describe("SqliteInstanceRepository", () => {
     }
   });
 
+  it("migrates an existing v2 database and initializes simulated time to zero", async () => {
+    const legacyDatabasePath = join(temporaryDirectory, "legacy-v2.sqlite");
+
+    const legacyDatabase = new Database(legacyDatabasePath);
+
+    try {
+      legacyDatabase.exec(`
+      CREATE TABLE schema_migrations (
+        version INTEGER PRIMARY KEY,
+        applied_at TEXT NOT NULL
+      );
+
+      CREATE TABLE environmental_instances (
+        id TEXT PRIMARY KEY NOT NULL,
+        environment_id TEXT NOT NULL,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL,
+        revision INTEGER NOT NULL CHECK (revision >= 0),
+        status TEXT NOT NULL CHECK (status IN ('active', 'retired')),
+        retired_at TEXT,
+        simulated_at TEXT NOT NULL,
+        time_rate REAL NOT NULL CHECK (time_rate > 0),
+        paused INTEGER NOT NULL CHECK (paused IN (0, 1)),
+        last_advanced_at TEXT NOT NULL,
+        conditions_json TEXT NOT NULL
+          CHECK (json_valid(conditions_json)),
+        CHECK (
+          (status = 'active' AND retired_at IS NULL)
+          OR
+          (status = 'retired' AND retired_at IS NOT NULL)
+        )
+      );
+
+      CREATE TABLE zones (
+        id TEXT PRIMARY KEY NOT NULL
+          CHECK (length(trim(id)) > 0),
+        name TEXT NOT NULL
+          CHECK (length(trim(name)) > 0),
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL,
+        revision INTEGER NOT NULL
+          CHECK (revision >= 0)
+      );
+
+      CREATE TABLE zone_assignments (
+        id TEXT PRIMARY KEY NOT NULL
+          CHECK (length(trim(id)) > 0),
+        zone_id TEXT NOT NULL,
+        instance_id TEXT NOT NULL,
+        kind TEXT NOT NULL
+          CHECK (kind IN ('persistent', 'temporary')),
+        status TEXT NOT NULL
+          CHECK (status IN ('active', 'ended')),
+        activation_order INTEGER,
+        created_at TEXT NOT NULL,
+        ended_at TEXT,
+
+        FOREIGN KEY (zone_id)
+          REFERENCES zones(id)
+          ON DELETE RESTRICT,
+
+        FOREIGN KEY (instance_id)
+          REFERENCES environmental_instances(id)
+          ON DELETE RESTRICT,
+
+        CHECK (
+          (kind = 'persistent' AND activation_order IS NULL)
+          OR
+          (
+            kind = 'temporary'
+            AND activation_order IS NOT NULL
+            AND activation_order > 0
+          )
+        ),
+
+        CHECK (
+          (status = 'active' AND ended_at IS NULL)
+          OR
+          (status = 'ended' AND ended_at IS NOT NULL)
+        )
+      );
+
+      CREATE UNIQUE INDEX idx_zone_assignments_active_persistent
+        ON zone_assignments(zone_id)
+        WHERE kind = 'persistent' AND status = 'active';
+
+      CREATE UNIQUE INDEX idx_zone_assignments_temporary_order
+        ON zone_assignments(zone_id, activation_order)
+        WHERE kind = 'temporary';
+
+      CREATE INDEX idx_zone_assignments_zone_status
+        ON zone_assignments(zone_id, status);
+
+      INSERT INTO schema_migrations (version, applied_at)
+      VALUES
+        (1, '2026-12-06T12:00:00.000Z'),
+        (2, '2026-12-06T12:00:00.000Z');
+    `);
+
+      const existingInstance = createInstance();
+
+      legacyDatabase
+        .prepare(
+          `
+      INSERT INTO environmental_instances (
+        id,
+        environment_id,
+        created_at,
+        updated_at,
+        revision,
+        status,
+        retired_at,
+        simulated_at,
+        time_rate,
+        paused,
+        last_advanced_at,
+        conditions_json
+      )
+      VALUES (
+        @id,
+        @environmentId,
+        @createdAt,
+        @updatedAt,
+        @revision,
+        @status,
+        @retiredAt,
+        @simulatedAt,
+        @timeRate,
+        @paused,
+        @lastAdvancedAt,
+        @conditions
+      )
+    `,
+        )
+        .run({
+          id: existingInstance.id,
+          environmentId: existingInstance.environmentId,
+          createdAt: existingInstance.createdAt,
+          updatedAt: existingInstance.updatedAt,
+          revision: existingInstance.revision,
+          status: existingInstance.status,
+          retiredAt: existingInstance.retiredAt,
+          simulatedAt: existingInstance.simulatedAt,
+          timeRate: existingInstance.timeRate,
+          paused: Number(existingInstance.paused),
+          lastAdvancedAt: existingInstance.lastAdvancedAt,
+          conditions: JSON.stringify(existingInstance.conditions),
+        });
+    } finally {
+      legacyDatabase.close();
+    }
+
+    // Open the legacy database through the current migration implementation.
+    database.close();
+
+    database = new SqliteDatabase(legacyDatabasePath);
+    repository = new SqliteInstanceRepository(database.database);
+
+    const migrations = database.database
+      .prepare("SELECT version FROM schema_migrations ORDER BY version")
+      .all() as Array<{ version: number }>;
+
+    expect(migrations.map((migration) => migration.version)).to.deep.equal([
+      1, 2, 3,
+    ]);
+
+    const loaded = await repository.loadAll();
+
+    expect(loaded).to.have.length(1);
+    expect(loaded[0]).to.deep.equal({
+      ...createInstance(),
+      simulatedTimeSeconds: 0,
+    });
+
+    const integrity = database.database
+      .prepare("PRAGMA integrity_check")
+      .all() as Array<{ integrity_check: string }>;
+
+    expect(integrity).to.deep.equal([{ integrity_check: "ok" }]);
+  });
+
   it("creates and loads an environmental instance", async () => {
     const instance = createInstance();
 
@@ -97,6 +279,20 @@ describe("SqliteInstanceRepository", () => {
     const loaded = await repository.loadAll();
 
     expect(loaded).to.deep.equal([instance]);
+  });
+
+  it("preserves fractional simulated time", async () => {
+    const instance: EnvironmentalInstance = {
+      ...createInstance(),
+      simulatedTimeSeconds: 12.375,
+    };
+
+    await repository.create(instance);
+
+    const loaded = await repository.loadAll();
+
+    expect(loaded).to.deep.equal([instance]);
+    expect(loaded[0]?.simulatedTimeSeconds).to.equal(12.375);
   });
 
   it("updates an existing environmental instance", async () => {
@@ -108,6 +304,7 @@ describe("SqliteInstanceRepository", () => {
       ...instance,
       revision: 1,
       updatedAt: "2026-12-06T12:01:00.000Z",
+      simulatedTimeSeconds: 123.75,
       conditions: {
         ...instance.conditions,
         weather: "rain",
@@ -146,6 +343,24 @@ describe("SqliteInstanceRepository", () => {
     const loaded = await repository.loadAll();
 
     expect(loaded).to.deep.equal([instance]);
+  });
+
+  it("preserves nonzero simulated time after closing and reopening the database", async () => {
+    const instance: EnvironmentalInstance = {
+      ...createInstance(),
+      simulatedTimeSeconds: 86_400.5,
+    };
+
+    await repository.create(instance);
+    database.close();
+
+    database = new SqliteDatabase(databasePath);
+    repository = new SqliteInstanceRepository(database.database);
+
+    const loaded = await repository.loadAll();
+
+    expect(loaded).to.deep.equal([instance]);
+    expect(loaded[0]?.simulatedTimeSeconds).to.equal(86_400.5);
   });
 
   it("preserves retired instance state", async () => {

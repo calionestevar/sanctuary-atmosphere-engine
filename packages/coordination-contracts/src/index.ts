@@ -22,6 +22,7 @@ export interface InstanceSnapshot {
   environmentId: string;
   revision: number;
   simulatedAt: string;
+  simulatedTimeSeconds: number;
 
   /** Simulation speed relative to real time. 1 = real time, 60 = 60x. */
   timeRate: number;

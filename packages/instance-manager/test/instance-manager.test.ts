@@ -92,6 +92,7 @@ describe("InstanceManager", () => {
       );
 
       expect(restored?.conditions.timeOfDayMinutes).to.equal(610);
+      expect(restored?.simulatedTimeSeconds).to.equal(600);
       expect(restored?.lastAdvancedAt).to.equal("2026-01-01T12:00:10.000Z");
     });
 
@@ -115,6 +116,7 @@ describe("InstanceManager", () => {
       );
 
       expect(restored?.conditions.timeOfDayMinutes).to.equal(600);
+      expect(restored?.simulatedTimeSeconds).to.equal(0);
       expect(restored?.paused).to.equal(true);
     });
   });
@@ -131,6 +133,7 @@ describe("InstanceManager", () => {
       );
 
       expect(instance.timeRate).to.equal(60);
+      expect(instance.simulatedTimeSeconds).to.equal(0);
       expect(instance.paused).to.equal(false);
       expect(instance.status).to.equal("active");
       expect(instance.retiredAt).to.equal(null);
@@ -297,6 +300,7 @@ describe("InstanceManager", () => {
       const instance = await manager.getInstance("woodland-1", start + 10_000);
 
       expect(instance?.conditions.timeOfDayMinutes).to.equal(610);
+      expect(instance?.simulatedTimeSeconds).to.equal(600);
     });
 
     it("does not advance while paused", async () => {
@@ -313,6 +317,7 @@ describe("InstanceManager", () => {
       const instance = await manager.getInstance("woodland-1", start + 60_000);
 
       expect(instance?.conditions.timeOfDayMinutes).to.equal(600);
+      expect(instance?.simulatedTimeSeconds).to.equal(0);
     });
 
     it("does not accumulate paused time after resuming", async () => {
@@ -331,6 +336,7 @@ describe("InstanceManager", () => {
       const instance = await manager.getInstance("woodland-1", start + 120_000);
 
       expect(instance?.conditions.timeOfDayMinutes).to.equal(620);
+      expect(instance?.simulatedTimeSeconds).to.equal(1200);
     });
 
     it("persists clock advancement", async () => {
@@ -349,6 +355,7 @@ describe("InstanceManager", () => {
       const stored = await repository.loadAll();
 
       expect(stored[0]?.conditions.timeOfDayMinutes).to.equal(610);
+      expect(stored[0]?.simulatedTimeSeconds).to.equal(600);
     });
 
     it("converts real elapsed time using the instance time rate", async () => {
@@ -365,6 +372,23 @@ describe("InstanceManager", () => {
       const instance = await manager.getInstance("woodland-1", start + 120_000);
 
       expect(instance?.conditions.timeOfDayMinutes).to.equal(601);
+      expect(instance?.simulatedTimeSeconds).to.equal(60);
+    });
+
+    it("preserves fractional simulated seconds", async () => {
+      const manager = await createManager();
+
+      await manager.createInstance(
+        "woodland-1",
+        environment.id,
+        initialConditions,
+        start,
+        { timeRate: 0.5 },
+      );
+
+      const instance = await manager.getInstance("woodland-1", start + 500);
+
+      expect(instance?.simulatedTimeSeconds).to.equal(0.25);
     });
   });
 
@@ -385,6 +409,7 @@ describe("InstanceManager", () => {
       const instance = await manager.getInstance("woodland-1", start + 20_000);
 
       expect(instance?.conditions.timeOfDayMinutes).to.equal(630);
+      expect(instance?.simulatedTimeSeconds).to.equal(1800);
     });
   });
 
@@ -405,6 +430,7 @@ describe("InstanceManager", () => {
 
       expect(instance?.conditions.timeOfDayMinutes).to.equal(610);
       expect(instance?.lastAdvancedAt).to.equal("2026-01-01T12:00:10.000Z");
+      expect(instance?.simulatedTimeSeconds).to.equal(600);
     });
   });
 
@@ -427,6 +453,7 @@ describe("InstanceManager", () => {
       expect(retired.status).to.equal("retired");
       expect(retired.retiredAt).to.equal("2026-01-01T12:00:10.000Z");
       expect(retired.conditions.timeOfDayMinutes).to.equal(610);
+      expect(retired.simulatedTimeSeconds).to.equal(600);
     });
 
     it("includes retired instances in historical listings", async () => {
@@ -465,6 +492,7 @@ describe("InstanceManager", () => {
 
       expect(instance?.conditions.timeOfDayMinutes).to.equal(610);
       expect(instance?.revision).to.equal(2);
+      expect(instance?.simulatedTimeSeconds).to.equal(600);
     });
 
     it("rejects state changes to retired instances", async () => {
@@ -515,6 +543,7 @@ describe("InstanceManager", () => {
 
       expect(restored?.status).to.equal("retired");
       expect(restored?.conditions.timeOfDayMinutes).to.equal(610);
+      expect(restored?.simulatedTimeSeconds).to.equal(600);
     });
   });
 
@@ -554,6 +583,41 @@ describe("InstanceManager", () => {
       expect(await manager.getInstance("woodland-1", start)).to.equal(
         undefined,
       );
+    });
+
+    it("does not persist or publish simulated-time overflow", async () => {
+      const repository = new InMemoryInstanceRepository();
+      const manager = await createManager(start, repository);
+
+      await manager.createInstance(
+        "woodland-1",
+        environment.id,
+        initialConditions,
+        start,
+        { timeRate: Number.MAX_VALUE },
+      );
+
+      let error: unknown;
+
+      try {
+        await manager.getInstance("woodland-1", start + 2_000);
+      } catch (caught) {
+        error = caught;
+      }
+
+      expect(error).to.be.instanceOf(Error);
+
+      const stored = await repository.loadAll();
+
+      expect(stored[0]?.simulatedTimeSeconds).to.equal(0);
+      expect(stored[0]?.conditions).to.deep.equal(initialConditions);
+      expect(stored[0]?.revision).to.equal(0);
+
+      const unchanged = await manager.getInstance("woodland-1", start);
+
+      expect(unchanged?.simulatedTimeSeconds).to.equal(0);
+      expect(unchanged?.conditions).to.deep.equal(initialConditions);
+      expect(unchanged?.revision).to.equal(0);
     });
   });
 });

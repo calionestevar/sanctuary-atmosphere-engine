@@ -140,6 +140,7 @@ export class InstanceManager {
         status: "active",
         retiredAt: null,
         simulatedAt: timestamp,
+        simulatedTimeSeconds: 0,
         timeRate,
         paused,
         lastAdvancedAt: timestamp,
@@ -350,13 +351,29 @@ export class InstanceManager {
       return;
     }
 
+    const elapsedSimulatedSeconds = elapsedSeconds * current.timeRate;
+
+    const simulatedTimeSeconds =
+      current.simulatedTimeSeconds + elapsedSimulatedSeconds;
+
+    if (
+      !Number.isFinite(elapsedSimulatedSeconds) ||
+      elapsedSimulatedSeconds < 0 ||
+      !Number.isFinite(simulatedTimeSeconds)
+    ) {
+      throw new InvalidInstanceConfigurationError(
+        "Simulated time advancement must produce a finite, nonnegative value.",
+      );
+    }
+
     const timestamp = new Date(effectiveNow).toISOString();
 
     const next: EnvironmentalInstance = {
       ...current,
+      simulatedTimeSeconds,
       conditions: advanceConditions(
         current.conditions,
-        elapsedSeconds * current.timeRate,
+        elapsedSimulatedSeconds,
       ),
       simulatedAt: timestamp,
       updatedAt: timestamp,

@@ -73,6 +73,7 @@ function toSnapshot(instance: EnvironmentalInstance): InstanceSnapshot {
     environmentId: instance.environmentId,
     revision: instance.revision,
     simulatedAt: instance.simulatedAt,
+    simulatedTimeSeconds: instance.simulatedTimeSeconds,
     timeRate: instance.timeRate,
     paused: instance.paused,
     conditions: { ...instance.conditions },

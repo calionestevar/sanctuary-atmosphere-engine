@@ -34,6 +34,7 @@ describe("SqliteZoneRepository", () => {
     status: "active",
     retiredAt: null,
     simulatedAt: timestamp,
+    simulatedTimeSeconds: 0,
     timeRate: 60,
     paused: false,
     lastAdvancedAt: timestamp,

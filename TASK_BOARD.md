@@ -4,6 +4,8 @@ The implementation roadmap and technical reference remain authoritative for arch
 
 ## Now
 
+- [ ] [CLOCK] Iteration 5.6 — Verify server-downtime recovery across persisted simulated-time state, time rates, pause states, and instance lifecycle.
+
 ## Next
 
 - [ ] [SIM] Define and implement discrete environmental event behavior.
@@ -11,8 +13,6 @@ The implementation roadmap and technical reference remain authoritative for arch
 - [ ] [SIM] Evaluate probabilistic environmental behavior.
 - [ ] [SIM] Determine appropriate simulation history requirements.
 - [ ] [SIM] Evaluate simulation workload and level-of-detail policies.
-- [ ] [CLOCK] Complete and verify server-downtime progression recovery.
-- [ ] [CLOCK] Verify recovery behavior against persisted time rates and paused states.
 
 ## Later / Backlog
 
@@ -35,6 +35,9 @@ The implementation roadmap and technical reference remain authoritative for arch
 - [x] [DOCS] Update relevant technical documentation after implementation and verification.
 - [x] [SIM] Iteration 5.4 — Evaluate reusable environmental process abstractions against upcoming milestones.
 - [x] [SIM] Extract a private exponential-relaxation helper while preserving domain-specific public APIs and validation.
+- [x] [CLOCK] Iteration 5.5 — Establish canonical absolute simulated time and persistence.
+- [x] [SIM] Iteration 5.5 — Define immutable environmental event occurrence contracts and shared validation.
+- [x] [DOCS] Document occurrence/process separation and meaningful simulation variation.
 
 ## Board conventions
 

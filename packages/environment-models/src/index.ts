@@ -15,8 +15,30 @@ export interface EnvironmentalConditions {
   /** Minutes after local midnight in the instance's simulated day. */
   timeOfDayMinutes: number;
   weather: WeatherCondition;
+  /** Wind speed in meters per second (m/s). */
   wind: number;
+  /** Temperature in degrees Celsius. */
   temperatureCelsius: number;
+}
+
+export interface EnvironmentalEventOccurrence<
+  TType extends string = string,
+  TData = Readonly<Record<string, unknown>>,
+> {
+  /** Unique identity of this occurrence. */
+  readonly id: string;
+
+  /** Identifies the kind of occurrence. */
+  readonly type: TType;
+
+  /** Absolute position on the owning instance's simulated timeline. */
+  readonly occurredAtSimulatedTimeSeconds: number;
+
+  /** Optional identity connecting related occurrences. */
+  readonly phenomenonId?: string;
+
+  /** Event-specific data. */
+  readonly data: TData;
 }
 
 export interface EnvironmentalInstance {
@@ -30,10 +52,18 @@ export interface EnvironmentalInstance {
   /** Real-world timestamp when the instance was retired; null while active. */
   retiredAt: string | null;
 
-  /** Timestamp of the latest simulated-time update. */
+  /**
+   * Real-world timestamp when the simulated-time state was last updated.
+   */
   simulatedAt: string;
 
-  /** Simulation speed relative to real time. 1 = real time, 60 = 60x. */
+  /**
+   * Accumulated simulated seconds since this instance's
+   * simulated timeline epoch.
+   */
+  simulatedTimeSeconds: number;
+
+  /** Simulated seconds per real second. 1 = real time, 60 = 60x. */
   timeRate: number;
 
   /** Whether simulation time is intentionally paused. */
@@ -45,4 +75,7 @@ export interface EnvironmentalInstance {
   conditions: EnvironmentalConditions;
 }
 
-export { isEnvironmentalConditions } from "./validation.js";
+export {
+  isEnvironmentalConditions,
+  isEnvironmentalEventOccurrence,
+} from "./validation.js";

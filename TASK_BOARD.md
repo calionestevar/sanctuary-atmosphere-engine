@@ -1,0 +1,52 @@
+# Task Board
+
+The implementation roadmap and technical reference remain authoritative for architectural scope and requirements. This board tracks execution priorities.
+
+## Now
+
+## Next
+
+- [ ] [SIM] Define and implement discrete environmental event behavior.
+- [ ] [SIM] Evaluate scheduled environmental behavior.
+- [ ] [SIM] Evaluate probabilistic environmental behavior.
+- [ ] [SIM] Determine appropriate simulation history requirements.
+- [ ] [SIM] Evaluate simulation workload and level-of-detail policies.
+- [ ] [CLOCK] Complete and verify server-downtime progression recovery.
+- [ ] [CLOCK] Verify recovery behavior against persisted time rates and paused states.
+
+## Later / Backlog
+
+- [ ] [SIM] Define how time-stepped and event-driven processes coexist.
+- [ ] [SIM] Define simulation advancement and scheduling responsibilities.
+- [ ] [SIM] Define behavior for stale, delayed, unavailable, and overridden external context.
+- [ ] [CTX] Implement normalized external context contracts and provenance.
+- [ ] [CTX] Implement weather-provider integration in the appropriate later milestone.
+- [ ] [PRESENTATION] Present external weather independently of simulated environmental state.
+- [ ] [PRESENTATION] Support independently configurable presentation of external and simulated weather.
+
+## Done
+
+- [x] [M4] Persistent environmental instances and zone assignments.
+- [x] [CLOCK] Iteration 5.1 — Establish canonical simulated time.
+- [x] [SIM] Iteration 5.2 — Add deterministic temperature evolution.
+- [x] [DOCS] Document external weather context, simulation-state separation, and future weather integration boundaries.
+- [x] [SIM] Iteration 5.3 — Establish wind domain semantics and design a deterministic wind-evolution process.
+- [x] [SIM] Implement the approved wind process and its behavioral tests.
+- [x] [DOCS] Update relevant technical documentation after implementation and verification.
+- [x] [SIM] Iteration 5.4 — Evaluate reusable environmental process abstractions against upcoming milestones.
+- [x] [SIM] Extract a private exponential-relaxation helper while preserving domain-specific public APIs and validation.
+
+## Board conventions
+
+- One primary task per iteration.
+- Tasks remain open until implementation and applicable quality gates are verified.
+- A successful build alone does not establish behavioral correctness.
+- Architectural decisions with significant long-term consequences require human review.
+- Git commits, pushes, merges, and pull requests require explicit user approval.
+
+## Authoritative references
+
+- `docs/IMPLEMENTATION_ROADMAP.md`
+- `docs/PRODUCT_REQUIREMENTS.md`
+- `docs/TECHNICAL_REFERENCE.md`
+- `.github/skills/mckay-looping-bootstrap/SKILL.md`

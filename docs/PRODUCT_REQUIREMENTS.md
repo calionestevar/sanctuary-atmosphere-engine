@@ -416,6 +416,8 @@ The relationship between zones and instances must be flexible enough to support 
 | CTX-005 | MUST     | External inputs must not bypass domain validation.                                                                                                                                                                                                                                               | Confirmed |
 | CTX-006 | SHOULD   | Context integration should support configurable influence rather than assuming every external input directly controls simulation.                                                                                                                                                                | Planned   |
 | CTX-007 | SHOULD   | The system should retain provenance for external context observations, including their source and observation time. It should distinguish when a value was observed from when it was received or processed, and should identify and appropriately handle stale, delayed, or unavailable context. | Planned   |
+| CTX-008 | MUST     | External weather observations must remain distinguishable from simulated weather and must not automatically overwrite simulated environmental state.                                                                                                                                             | Planned   |
+| CTX-009 | SHOULD   | The influence of external weather on simulation should be configurable by environmental variable. Temperature may track external conditions while precipitation and other variables remain independently simulated unless synchronization is explicitly configured.                              | Planned   |
 
 The engine should be capable of using external information as an input to environmental behavior.
 
@@ -425,16 +427,17 @@ The relationship between external context and simulation should be configurable 
 
 ### 6.9 Presentation and rendering
 
-| ID      | Priority | Requirement                                                                           | Status      |
-| ------- | -------- | ------------------------------------------------------------------------------------- | ----------- |
-| REN-001 | MUST     | Presentation must be separated from environmental simulation.                         | Confirmed   |
-| REN-002 | MUST     | The simulation must continue independently of renderer availability.                  | Confirmed   |
-| REN-003 | MUST     | Presentation clients must be able to obtain current environmental state.              | Implemented |
-| REN-004 | MUST     | Rendering technology must not dictate the environmental domain model.                 | Confirmed   |
-| REN-005 | SHOULD   | The system should support multiple rendering clients or technologies.                 | Planned     |
-| REN-006 | SHOULD   | The system should support different perspectives of the same environment.             | Planned     |
-| REN-007 | SHOULD   | The system should support visual, audio, and lighting presentation.                   | Planned     |
-| REN-008 | SHOULD   | Presentation should be adaptable to the capabilities of individual zones and devices. | Planned     |
+| ID      | Priority | Requirement                                                                                                                          | Status      |
+| ------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------ | ----------- |
+| REN-001 | MUST     | Presentation must be separated from environmental simulation.                                                                        | Confirmed   |
+| REN-002 | MUST     | The simulation must continue independently of renderer availability.                                                                 | Confirmed   |
+| REN-003 | MUST     | Presentation clients must be able to obtain current environmental state.                                                             | Implemented |
+| REN-004 | MUST     | Rendering technology must not dictate the environmental domain model.                                                                | Confirmed   |
+| REN-005 | SHOULD   | The system should support multiple rendering clients or technologies.                                                                | Planned     |
+| REN-006 | SHOULD   | The system should support different perspectives of the same environment.                                                            | Planned     |
+| REN-007 | SHOULD   | The system should support visual, audio, and lighting presentation.                                                                  | Planned     |
+| REN-008 | SHOULD   | Presentation should be adaptable to the capabilities of individual zones and devices.                                                | Planned     |
+| REN-009 | SHOULD   | A zone presentation should be able to communicate external observed weather independently of the simulated environmental conditions. | Planned     |
 
 Potential rendering technologies have been evaluated, including Unreal Engine 5, Unity, Godot, Babylon.js, and Three.js.
 
@@ -754,12 +757,17 @@ The following acceptance criteria establish the minimum evidence expected for ma
 - Ending a temporary assignment restores the previous persistent assignment according to the applicable policy.
 - Failed restoration is explicitly reported and leaves the zone in a defined safe state.
 
-### 11.9 External context provenance
+### 11.9 External context provenance and weather behavior
 
 - External context observations retain their source and observation time.
 - Observation time is distinguishable from receipt and processing time.
 - Stale, delayed, and unavailable context can be identified.
 - The system handles those conditions according to defined behavior rather than treating them as current, valid observations.
+- External weather observations remain distinguishable from simulated environmental state.
+- External precipitation does not automatically cause simulated precipitation.
+- The influence of external observations can be configured independently for relevant environmental variables.
+- A simulated temperature may gradually respond to an externally supplied equilibrium target without being overwritten by each observation.
+- Outside weather and simulated weather can be presented independently.
 
 ### 11.10 Audio and lighting
 

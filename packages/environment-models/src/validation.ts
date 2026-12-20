@@ -1,4 +1,7 @@
-import type { EnvironmentalConditions } from "./index.js";
+import type {
+  EnvironmentalConditions,
+  EnvironmentalEventOccurrence,
+} from "./index.js";
 
 const validWeatherConditions = [
   "clear",
@@ -32,5 +35,25 @@ export function isEnvironmentalConditions(
     value.wind >= 0 &&
     typeof value.temperatureCelsius === "number" &&
     Number.isFinite(value.temperatureCelsius)
+  );
+}
+
+export function isEnvironmentalEventOccurrence(
+  value: unknown,
+): value is EnvironmentalEventOccurrence {
+  if (!isRecord(value)) return false;
+
+  return (
+    typeof value.id === "string" &&
+    value.id.trim().length > 0 &&
+    typeof value.type === "string" &&
+    value.type.trim().length > 0 &&
+    typeof value.occurredAtSimulatedTimeSeconds === "number" &&
+    Number.isFinite(value.occurredAtSimulatedTimeSeconds) &&
+    value.occurredAtSimulatedTimeSeconds >= 0 &&
+    (value.phenomenonId === undefined ||
+      (typeof value.phenomenonId === "string" &&
+        value.phenomenonId.trim().length > 0)) &&
+    isRecord(value.data)
   );
 }

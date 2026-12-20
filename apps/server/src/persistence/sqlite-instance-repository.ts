@@ -27,6 +27,7 @@ export class SqliteInstanceRepository implements EnvironmentalInstanceRepository
           status,
           retired_at,
           simulated_at,
+          simulated_time_seconds,
           time_rate,
           paused,
           last_advanced_at,
@@ -53,6 +54,7 @@ export class SqliteInstanceRepository implements EnvironmentalInstanceRepository
           status,
           retired_at,
           simulated_at,
+          simulated_time_seconds,
           time_rate,
           paused,
           last_advanced_at,
@@ -66,6 +68,7 @@ export class SqliteInstanceRepository implements EnvironmentalInstanceRepository
           @status,
           @retiredAt,
           @simulatedAt,
+          @simulatedTimeSeconds,
           @timeRate,
           @paused,
           @lastAdvancedAt,
@@ -89,6 +92,7 @@ export class SqliteInstanceRepository implements EnvironmentalInstanceRepository
           status = @status,
           retired_at = @retiredAt,
           simulated_at = @simulatedAt,
+          simulated_time_seconds = @simulatedTimeSeconds,
           time_rate = @timeRate,
           paused = @paused,
           last_advanced_at = @lastAdvancedAt,
@@ -114,6 +118,7 @@ export class SqliteInstanceRepository implements EnvironmentalInstanceRepository
       status: instance.status,
       retiredAt: instance.retiredAt,
       simulatedAt: instance.simulatedAt,
+      simulatedTimeSeconds: instance.simulatedTimeSeconds,
       timeRate: instance.timeRate,
       paused: instance.paused ? 1 : 0,
       lastAdvancedAt: instance.lastAdvancedAt,
@@ -141,6 +146,7 @@ export class SqliteInstanceRepository implements EnvironmentalInstanceRepository
       status: row.status,
       retiredAt: row.retired_at,
       simulatedAt: row.simulated_at,
+      simulatedTimeSeconds: row.simulated_time_seconds,
       timeRate: row.time_rate,
       paused: row.paused === 1,
       lastAdvancedAt: row.last_advanced_at,
@@ -172,6 +178,15 @@ export class SqliteInstanceRepository implements EnvironmentalInstanceRepository
     if (!Number.isFinite(instance.timeRate) || instance.timeRate <= 0) {
       throw new Error(
         `Invalid time rate for environmental instance: ${instance.id}`,
+      );
+    }
+
+    if (
+      !Number.isFinite(instance.simulatedTimeSeconds) ||
+      instance.simulatedTimeSeconds < 0
+    ) {
+      throw new Error(
+        `Invalid simulated time for environmental instance: ${instance.id}`,
       );
     }
 
@@ -226,6 +241,7 @@ interface InstanceRow {
   status: "active" | "retired";
   retired_at: string | null;
   simulated_at: string;
+  simulated_time_seconds: number;
   time_rate: number;
   paused: number;
   last_advanced_at: string;

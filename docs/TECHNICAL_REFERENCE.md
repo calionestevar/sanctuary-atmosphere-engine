@@ -428,6 +428,29 @@ External context may include:
 - Recent weather history.
 - Forecasts and other relevant information.
 
+**Wind representation:** The canonical `EnvironmentalConditions.wind` value represents wind speed in meters per second (m/s). This unit applies consistently to environmental state and coordination snapshots. Wind direction, gust speed, and turbulence are not represented by this scalar.
+
+### External observations, simulation inputs, state, and presentation
+
+The system must distinguish four related but independent layers:
+
+1. **External observations:** Information reported by external sources, such as local temperature, precipitation, wind, humidity, and forecasts. Observations retain source identity and temporal provenance.
+2. **Interpreted environmental context:** Normalized, validated information selected for use by the engine. Configured policies determine which observations influence which simulation processes and how strongly.
+3. **Simulated environmental state:** The authoritative state of an Environmental Instance. Simulation processes evolve this state over simulated time; external observations do not directly become authoritative state merely because they were received.
+4. **Presentation:** The visual and audible communication of environmental information to a zone. A presentation may communicate external observed conditions independently of the instance's simulated conditions.
+
+External context may influence individual simulation variables independently. For example:
+
+- An external temperature observation may provide an equilibrium target toward which simulated temperature gradually evolves.
+- An external precipitation observation must not automatically cause simulated precipitation.
+- An outdoor environment may explicitly configure precipitation to follow observed local conditions.
+- An indoor environment may present outside rain through a window or as ambient sound while its simulated interior remains dry.
+- A presentation may show external conditions and simulated conditions together, provided their meanings remain distinguishable.
+
+Manual overrides and autonomous simulation remain valid operating modes. The absence, staleness, or failure of an external source must not silently invalidate the simulated world.
+
+Provider-specific acquisition and normalization belong behind external integration boundaries. Simulation processes consume validated inputs and must not depend on a particular weather provider.
+
 ## 7.2 Ecological interpretation
 
 External conditions should influence the selected environment in a contextually appropriate way.
@@ -474,6 +497,18 @@ Event-driven updates are suitable for:
 - Seasonal events.
 - Environmental discoveries.
 - Other discrete occurrences.
+
+**Occurrence and process separation**
+
+A discrete environmental occurrence records that an event happened at a particular point on an Environmental Instance's simulated timeline. It does not, by itself, define or simulate the complete behavior or consequences of the phenomenon associated with that occurrence.
+
+Ongoing and evolving behavior belongs to the appropriate environmental simulation processes. An occurrence may initiate, terminate, or otherwise relate to those processes, but should not become a container for all of their evolving state.
+
+Individual simulated phenomena should exhibit meaningful variation rather than repeatedly following an identical predefined sequence. Their development should remain coherent over time and respond appropriately to relevant environmental conditions and simulation context.
+
+Where stochastic behavior is used, it should contribute to plausible variation rather than arbitrary changes. Simulation design should preserve the ability to reproduce behavior where determinism is required for testing, recovery, or continuity.
+
+This separation applies across environmental simulation domains, including weather, wildlife, ecology, and other discrete or evolving phenomena.
 
 Scheduled and probabilistic behavior should create natural variation without predictable repetition.
 

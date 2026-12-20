@@ -22,6 +22,7 @@ export interface InstanceSnapshot {
   environmentId: string;
   revision: number;
   simulatedAt: string;
+  simulatedTimeSeconds: number;
 
   /** Simulation speed relative to real time. 1 = real time, 60 = 60x. */
   timeRate: number;
@@ -32,6 +33,7 @@ export interface InstanceSnapshot {
   conditions: {
     timeOfDayMinutes: number;
     weather: "clear" | "cloudy" | "rain" | "storm" | "snow" | "fog";
+    /** Wind speed in meters per second (m/s). */
     wind: number;
     temperatureCelsius: number;
   };

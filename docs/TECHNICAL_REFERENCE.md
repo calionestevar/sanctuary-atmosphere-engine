@@ -1,11 +1,11 @@
 # The Sanctuary — Atmosphere & Immersion Engine
 
-## Technical Reference v1.7
+## Technical Reference v1.8
 
 **Document purpose:** Living architectural reference for the technical systems, software, programming, integrations, automation, and environmental simulation capabilities of The Sanctuary.
 
-**Revision:** 1.7
-**Updated:** December 8, 2026
+**Revision:** 1.8
+**Updated:** December 21, 2026
 
 ---
 
@@ -478,9 +478,9 @@ Display reconnection must not restart the environmental instance.
 
 A zone joining an existing instance should receive its current state rather than create a new simulation.
 
-## 7.4 Proposed simulation model
+## 7.4 Environmental Simulation, Scheduling, and Occurrence Generation
 
-**Provisional recommendation:** Use a hybrid event-driven and time-stepped simulation model.
+**Architectural direction:** Use a hybrid event-driven and time-stepped simulation model.
 
 Time-stepped updates are suitable for continuous processes such as:
 
@@ -498,27 +498,107 @@ Event-driven updates are suitable for:
 - Environmental discoveries.
 - Other discrete occurrences.
 
-**Occurrence and process separation**
+### Occurrence and process separation
 
-A discrete environmental occurrence records that an event happened at a particular point on an Environmental Instance's simulated timeline. It does not, by itself, define or simulate the complete behavior or consequences of the phenomenon associated with that occurrence.
+A discrete environmental occurrence records that an event happened at a particular point on an Environmental Instance's simulated timeline. It does not, by itself, define or simulate the complete behavior or consequences of the associated phenomenon.
 
-Ongoing and evolving behavior belongs to the appropriate environmental simulation processes. An occurrence may initiate, terminate, or otherwise relate to those processes, but should not become a container for all of their evolving state.
+Ongoing and evolving behavior belongs to the appropriate environmental simulation processes. An occurrence may initiate, terminate, or otherwise relate to those processes, but should not become a container for all their evolving state.
 
-Individual simulated phenomena should exhibit meaningful variation rather than repeatedly following an identical predefined sequence. Their development should remain coherent over time and respond appropriately to relevant environmental conditions and simulation context.
+Individual simulated phenomena should exhibit meaningful variation rather than repeatedly following an identical predefined sequence. Their development should remain coherent over time and respond appropriately to environmental conditions and simulation context.
 
-Where stochastic behavior is used, it should contribute to plausible variation rather than arbitrary changes. Simulation design should preserve the ability to reproduce behavior where determinism is required for testing, recovery, or continuity.
+Where stochastic behavior is used, it should contribute plausible variation rather than arbitrary changes. Simulation design should preserve reproducibility where determinism is required for testing, recovery, or continuity.
 
-This separation applies across environmental simulation domains, including weather, wildlife, ecology, and other discrete or evolving phenomena.
+The simulation core provides a deterministic weather-transition occurrence operation. It records an already-determined transition between two valid weather conditions using the existing `EnvironmentalEventOccurrence` contract. Each occurrence records the previous and resulting weather conditions, a caller-supplied identity, and the absolute simulated-time coordinate at which the transition occurred. If the weather condition is unchanged, no occurrence is produced.
 
-The simulation core provides a deterministic weather-transition occurrence operation. It records an already-determined transition between two valid weather conditions using the existing `EnvironmentalEventOccurrence` contract. Each occurrence records the previous and resulting weather conditions, a caller-supplied identity, and the absolute simulated-time coordinate at which the transition occurred. If the weather condition is unchanged, no occurrence is produced. This operation does not determine when transitions happen, schedule or generate weather changes, or simulate ongoing weather behavior.
+This operation does not determine when transitions happen, schedule or generate weather changes, or simulate ongoing weather behavior.
 
-Scheduled and probabilistic behavior should create natural variation without predictable repetition.
+### Simulated-time scheduling
 
-Persistent state should preserve meaningful environmental changes through restarts.
+**Established architectural decision — ADR-0004:** Scheduled environmental behavior uses the owning Environmental Instance's simulated clock as its authoritative time domain.
 
-Environmental instances should support independent clocks, pausing, acceleration, synchronization, and manual overrides.
+Real-world time determines how quickly simulated time advances. It does not independently determine when an instance-owned schedule becomes due.
 
-**Instance clocks and continuity**
+Consequently:
+
+- Pausing an instance pauses the progression of its schedules.
+- Accelerating an instance causes scheduled behavior to become due sooner in real time.
+- Changing an instance's time rate does not change existing simulated-time due coordinates.
+- Restart and downtime recovery preserve schedule meaning.
+- Each Environmental Instance has independent scheduling progression.
+- Retired instances do not continue normal schedule execution.
+
+A schedule definition describes when or under what time-based rule a behavior may occur. An occurrence records an individual event produced by that schedule.
+
+A one-time schedule produces at most one occurrence. A future recurring schedule may produce multiple independently identified occurrences. Each occurrence retains a reference to its originating schedule and its own simulated-time coordinate.
+
+The initial scheduling implementation should support one-time schedules as a proof of concept. The model should accommodate future recurrence without requiring a fundamental redesign. Recurrence may be deterministic or may allow variable occurrence times; the architecture must not assume that every future occurrence can be predicted in advance.
+
+### Scheduling evaluation semantics
+
+For simulated-time advancement from `t0` to `t1`, scheduled occurrences are evaluated over:
+
+`(t0, t1]`
+
+The starting coordinate is excluded and the ending coordinate is included.
+
+When multiple occurrences become due:
+
+1. Identify eligible occurrences within the advancement interval.
+2. Order them by scheduled simulated-time coordinate.
+3. Resolve equal-time ordering using stable identity-based ordering.
+4. Prevent duplicate processing of an occurrence.
+
+Evaluation must not depend on database retrieval order or incidental application iteration order.
+
+### Missed-occurrence policies
+
+Different environmental behaviors require different treatment when occurrences become due during downtime or another delayed evaluation.
+
+The architecture recognizes three policy categories:
+
+| Policy   | Meaning                                                             |
+| -------- | ------------------------------------------------------------------- |
+| Replay   | Process every missed occurrence.                                    |
+| Coalesce | Combine missed occurrences into an appropriate consolidated update. |
+| Skip     | Discard occurrences that are no longer relevant.                    |
+
+The appropriate policy belongs to the behavior rather than the instance clock.
+
+The architecture must distinguish an occurrence becoming due from its effects being successfully applied. Future execution and persistence mechanisms must support safe recovery and duplicate prevention.
+
+Exact execution, transaction, and idempotency mechanisms remain implementation decisions.
+
+### Probabilistic simulation
+
+**Established architectural decision — ADR-0004:** Probabilistic environmental behavior is a separate simulation mechanism, not a type of schedule.
+
+Scheduling and probabilistic simulation may both produce environmental occurrences and share appropriate occurrence contracts and downstream processing semantics. They retain separate evaluation responsibilities.
+
+Future probabilistic simulation design should consider both:
+
+- Individual occurrence probabilities or rates.
+- Relative weighted selection among eligible behaviors, with optional activity budgets controlling occurrence density.
+
+Selection weights and activity costs are distinct concepts and should not be assumed to be interchangeable. Environmental conditions may influence eligibility and likelihood.
+
+Deterministic random derivation should be considered where reproducibility is required. Hash-based derivation and canonical simulation windows are candidate approaches. Random decisions should not depend unintentionally on incidental evaluation frequency or arbitrary advancement interval boundaries.
+
+These are deferred design considerations. The probability model, random derivation, activity-budget semantics, and associated contracts must be evaluated and decided when probabilistic simulation is scheduled for implementation.
+
+### Architectural responsibilities
+
+The following responsibilities remain separate:
+
+- Environment Definitions describe reusable environmental configuration and rules.
+- Environmental Instances own runtime environmental state, simulated clocks, and instance-specific schedule state.
+- Scheduling evaluation identifies scheduled occurrences that become due.
+- Probabilistic simulation independently evaluates chance-based environmental behavior.
+- Simulation core provides deterministic domain calculations and contracts without persistence, server timer, or presentation dependencies.
+- Application orchestration coordinates advancement, evaluation, execution, and persistence.
+
+The InstanceManager must not become a general-purpose simulation engine. Scheduling and probabilistic simulation must not own rendering or presentation responsibilities.
+
+### Instance clocks and continuity
 
 Each Environmental Instance maintains its own simulated clock, independently of server wall-clock time and presentation-client clocks.
 
@@ -526,7 +606,7 @@ The simulated clock advances according to the instance's configured time rate. A
 
 Pausing is represented independently of the configured time rate. Pausing must not discard the configured rate, and resuming must not introduce unintended elapsed-time jumps.
 
-The initial implementation calculates progression from timestamps rather than relying on timer callback frequency. This allows instances to recover after service restarts and account for elapsed offline time.
+The implementation calculates progression from timestamps rather than relying on timer callback frequency. This allows instances to recover after service restarts and account for elapsed offline time.
 
 An intentionally paused instance remains paused during offline periods. Active instances continue their simulated progression across downtime according to their persisted clock configuration.
 
@@ -935,6 +1015,7 @@ The production Sanctuary Coordination Layer protocol and topology, rendering eng
 - Experience is a first-class orchestration concept, separate from Environmental Instance, Zone Assignment, and Zone Presentation.
 - Compatible experiences may operate concurrently; ending one experience must not destroy unrelated active experiences or Environmental Instances.
 - The Experience Orchestrator does not own Environmental Instance simulation state.
+- **DEC-026 — Simulated-Time Scheduling and Occurrence Generation:** Establishes simulated time as the authoritative scheduling domain, separates schedules from occurrences, defines evaluation ordering and missed-occurrence policy categories, and distinguishes probabilistic simulation from scheduling. See ADR-0004 for the complete decision.
 
 ## Provisional directions
 
@@ -1049,3 +1130,20 @@ Updates include:
 - Updated open questions and decision register.
 
 The revision preserves the original architectural direction and does not imply that provisional renderer, simulation framework, coordination protocol, or deployment decisions have been finalized.
+
+## v1.8 — December 21, 2026
+
+Recorded the Iteration 5.8 architectural evaluation of simulated-time scheduling and occurrence generation.
+
+Updates include:
+
+- Established simulated time as the authoritative scheduling domain.
+- Defined schedule-definition and occurrence separation.
+- Established one-time scheduling as the initial implementation scope, with recurrence compatibility.
+- Defined advancement interval boundaries and stable occurrence ordering.
+- Established behavior-specific missed-occurrence policies.
+- Distinguished scheduled behavior from probabilistic simulation.
+- Recorded future probabilistic design considerations, including probabilities or rates, weighted selection, activity budgets, and deterministic random derivation.
+- Added ADR-0004 as the durable decision record.
+
+No scheduler, recurrence engine, probabilistic simulation mechanism, or associated persistence implementation was introduced by this revision.

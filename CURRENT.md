@@ -12,51 +12,62 @@ Authoritative scope: `docs/IMPLEMENTATION_ROADMAP.md`
 
 ## Current iteration
 
-**Iteration 5.7 — Deterministic Weather-Transition Events**
+**Iteration 5.8 — Evaluate Scheduled Environmental Behavior**
 
 **Status:** Complete
 
 ### Objective
 
-Implement deterministic recording of discrete weather-condition transitions using the established Environmental Event Occurrence contract and canonical absolute simulated-time coordinates.
+Evaluate and establish the architectural direction for scheduled environmental behavior within the hybrid simulation model and canonical simulated-time system.
 
 ### Architectural context
 
-A discrete occurrence records that an event happened at a particular point on an Environmental Instance's simulated timeline. It does not own or simulate the ongoing behavior of the associated phenomenon.
+Environmental Instances own independent simulated clocks. Scheduling must respect instance time rates, pause state, downtime recovery, and lifecycle.
 
-This iteration establishes one concrete event behavior: recording an already-determined change between two valid weather conditions.
+Discrete occurrences record events on an instance's simulated timeline. Schedule definitions and individual occurrences are distinct concepts.
 
-### Investigation and implementation scope
+Probabilistic environmental behavior is a separate simulation mechanism and must not be conflated with scheduling.
 
-- Add a deterministic weather-transition occurrence operation to `@sanctuary/simulation-core`.
-- Reuse the existing `EnvironmentalEventOccurrence` contract.
-- Record the previous and resulting weather conditions.
-- Use the caller-supplied occurrence ID and absolute simulated-time coordinate.
-- Return no occurrence when the weather condition is unchanged.
-- Validate all inputs, including no-op inputs.
-- Add focused tests for transitions, no-op behavior, timestamp boundaries, invalid inputs, determinism, and input immutability.
-- Update relevant architectural and progress documentation.
+### Decisions established
+
+- Simulated time is the authoritative scheduling domain.
+- Schedules belong to individual Environmental Instances.
+- Initial scheduling implementation will support one-time schedules as a proof of concept.
+- The architecture must accommodate future recurrence.
+- Schedule definitions and occurrences have separate identities and responsibilities.
+- Recurring schedules may eventually produce multiple independently identified occurrences.
+- Scheduling evaluation uses `(t0, t1]`.
+- Due occurrences are processed chronologically with stable identity-based tie-breaking.
+- Missed occurrences use behavior-specific Replay, Coalesce, or Skip policies.
+- Occurrence due state is distinct from successful application of occurrence effects.
+- Probabilistic simulation is independent of scheduling but may produce environmental occurrences using shared appropriate contracts.
+- Future probabilistic design should consider individual probabilities or rates, weighted selection, optional activity budgets, and reproducible random derivation.
+
+The detailed decisions are recorded in `docs/decisions/0004-simulated-time-scheduling-and-occurrence-generation.md` and `docs/TECHNICAL_REFERENCE.md`.
 
 ### Explicit non-goals
 
-- Weather-transition scheduling.
-- Probabilistic event generation.
-- Event persistence or history.
-- Event orchestration or dispatch.
-- Weather evolution or phenomenon lifecycle management.
+- Scheduler implementation.
+- Recurrence implementation.
+- Probabilistic simulation implementation.
+- Random-number or hash-based generation algorithms.
+- Activity-budget implementation.
+- Schedule or occurrence persistence schema.
+- Persistence migrations.
+- General-purpose simulation orchestration framework.
 - Renderer or presentation integration.
-- General-purpose event framework.
 
 ### Definition of done
 
-- The operation records valid weather transitions deterministically.
-- Unchanged weather produces no occurrence.
-- Invalid inputs are rejected.
-- Occurrences use canonical absolute simulated-time coordinates.
-- Focused tests and applicable project quality gates pass.
-- Documentation reflects the implemented behavior and its boundaries.
-- Changes are reviewed before Git operations.
+- Scheduling architecture and simulated-time semantics are documented.
+- Schedule and occurrence responsibilities are distinguished.
+- Recurrence compatibility is recorded without implementing recurrence.
+- Missed-occurrence policies are established.
+- Probabilistic simulation is explicitly separated from scheduling.
+- Deferred probabilistic design considerations are documented.
+- The ADR and Technical Reference agree with the approved decisions.
+- Project task and progress records reflect the completed evaluation.
 
 ### Working rule
 
-Keep this iteration focused on recording a discrete occurrence that has already been determined. Do not introduce scheduling, generation, persistence, or phenomenon lifecycle responsibilities.
+This iteration establishes architectural direction only. Do not introduce scheduling or probabilistic simulation implementation while recording these decisions.

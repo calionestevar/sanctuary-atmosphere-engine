@@ -268,7 +268,67 @@ Verification:
 - `git diff --check` passed.
 - Full workspace production build passed, including the presentation-client Vite build.
 
-**Delivery status:** Locally verified. Git commit and integration status to be recorded separately.
+**Delivery status:** Merged through PR #20. Merge commit: `41a7139e9d3a2dd5743cac1a5a8b37ce6b5efd76`.
+
+---
+
+## Milestone 5 — Iteration 5.8: Scheduled Environmental Behavior Evaluation
+
+**Status:** Completed — architectural evaluation and documentation.
+
+### Architectural evaluation
+
+Evaluated scheduled environmental behavior against the established Environmental Instance clock, absolute simulated-time coordinates, occurrence contracts, and downtime-recovery behavior.
+
+### Decisions established
+
+- Simulated time is the authoritative scheduling domain.
+- Schedules are associated with individual Environmental Instances.
+- The initial scheduling implementation will support one-time schedules as a proof of concept.
+- The architecture must accommodate future recurrence.
+- Schedule definitions and individual occurrences are distinct.
+- A recurring schedule may eventually produce multiple independently identified occurrences.
+- Occurrences retain their originating schedule identity and simulated-time coordinate.
+- Scheduling evaluation uses the interval `(t0, t1]`.
+- Due occurrences are evaluated chronologically, with stable identity-based ordering for equal-time occurrences.
+- Duplicate occurrence processing must be prevented.
+- Missed-occurrence handling is behavior-specific, with Replay, Coalesce, and Skip policy categories.
+- Occurrence due state is distinct from successful application of its effects.
+- Probabilistic simulation is a separate mechanism from scheduling.
+- Future probabilistic design should consider individual probabilities or rates, weighted selection, optional activity budgets, and deterministic random derivation.
+
+### Explicitly deferred
+
+- Scheduler implementation.
+- Recurrence implementation.
+- Probabilistic simulation implementation.
+- Random-number and hash-based generation algorithms.
+- Activity-budget semantics and implementation.
+- Schedule and occurrence persistence schemas.
+- Execution orchestration and transaction implementation.
+- General-purpose simulation framework.
+
+### Documentation
+
+- Added ADR-0004, Simulated-Time Scheduling and Occurrence Generation.
+- Expanded Technical Reference §7.4 with scheduling and occurrence-generation architecture.
+- Added decision DEC-026 to the Technical Reference decision register.
+- Updated the Technical Reference revision history.
+- Updated CURRENT.md to identify Iteration 5.8 as complete.
+- Updated TASK_BOARD.md to distinguish completed evaluation from future implementation.
+- Reconciled Iteration 5.7 delivery status with merged PR #20.
+
+### Verification
+
+- ADR-0004 and Technical Reference §7.4 reviewed for architectural consistency.
+- CURRENT.md and TASK_BOARD.md reviewed for iteration-status consistency.
+- Deferred implementation work remains explicitly unimplemented.
+- Product requirement SIM-010 remains Planned.
+- Iteration 5.7 delivery status reconciled with merged PR #20.
+
+No production-code changes or simulation implementation were part of this iteration.
+
+**Delivery status:** Documentation prepared for review. Git commit and integration status to be recorded separately.
 
 ---
 

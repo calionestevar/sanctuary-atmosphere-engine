@@ -6,7 +6,6 @@ The implementation roadmap and technical reference remain authoritative for arch
 
 ## Next
 
-- [ ] [SIM] Evaluate scheduled environmental behavior.
 - [ ] [SIM] Evaluate probabilistic environmental behavior.
 - [ ] [SIM] Determine appropriate simulation history requirements.
 - [ ] [SIM] Evaluate simulation workload and level-of-detail policies.
@@ -16,6 +15,11 @@ The implementation roadmap and technical reference remain authoritative for arch
 - [ ] [SIM] Define how time-stepped and event-driven processes coexist.
 - [ ] [SIM] Define simulation advancement and scheduling responsibilities.
 - [ ] [SIM] Define behavior for stale, delayed, unavailable, and overridden external context.
+- [ ] [SIM] Implement one-time simulated-time scheduling as an initial proof of concept, including recurrence-compatible contracts.
+- [ ] [SIM] Evaluate recurring schedules when recurrence is approved.
+- [ ] [SIM] Implement recurring schedules when recurrence is approved.
+- [ ] [SIM] Evaluate and implement behavior-specific missed-occurrence handling.
+- [ ] [SIM] Evaluate probabilistic simulation mechanisms, including individual probabilities or rates, weighted selection, optional activity budgets, and deterministic random derivation.
 - [ ] [CTX] Implement normalized external context contracts and provenance.
 - [ ] [CTX] Implement weather-provider integration in the appropriate later milestone.
 - [ ] [PRESENTATION] Present external weather independently of simulated environmental state.
@@ -37,6 +41,7 @@ The implementation roadmap and technical reference remain authoritative for arch
 - [x] [DOCS] Document occurrence/process separation and meaningful simulation variation.
 - [x] [CLOCK] Iteration 5.6 — Verify server-downtime recovery across persisted simulated-time state, time rates, pause states, and instance lifecycle.
 - [x] [SIM] Iteration 5.7 — Implement deterministic weather-transition occurrences using canonical simulated time.
+- [x] [DOCS] Iteration 5.8 — Evaluate simulated-time scheduling, recurrence compatibility, occurrence ordering, missed-occurrence policies, and the separation of probabilistic simulation.
 
 ## Board conventions
 

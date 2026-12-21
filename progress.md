@@ -199,6 +199,57 @@ Provider acquisition and outside-weather presentation remain outside Milestone 5
 
 ---
 
+## Milestone 5 — Iteration 5.6: Server-Downtime Recovery Verification
+
+**Status:** Completed
+
+### Verified behavior
+
+- Verified downtime recovery using a persisted non-default simulation time rate.
+- Verified absolute simulated-time continuity across successive restarts without double-counting elapsed time.
+- Verified SQLite-backed recovery across successive database reopenings.
+- Verified paused instances retain their persisted state during downtime.
+- Verified retired instances retain their lifecycle state and do not advance during downtime.
+- Verified initialization failure when recovery persistence fails.
+- Verified failed initialization does not expose partially restored state.
+- Verified safe initialization retry using persisted recovery boundaries.
+- Verified partial recovery persistence behavior across multiple instances.
+
+### Implementation findings
+
+- Existing startup restoration and downtime-recovery behavior satisfied the investigated requirements.
+- No production-code changes were necessary.
+- Focused automated tests were added to the instance manager and SQLite repository test suites.
+
+### Verification reported
+
+- `npm test` — 170 passing.
+- `npm run typecheck` — passed.
+- `npm run typecheck:tests` — passed.
+- `npm run lint` — passed.
+- `npm run format:check` — passed.
+- `npm run spellcheck` — 58 files, 0 issues.
+- `npm run build` — passed.
+- `git diff --check` — passed.
+
+### Documentation
+
+- Updated the README to reflect implemented Milestone 4 and Milestone 5 capabilities, current recovery verification, and implementation boundaries.
+- Excluded an unrelated household-technology vision document from this repository's spellcheck scope.
+
+### Explicitly excluded
+
+- New clock architecture.
+- Timer or scheduler implementation.
+- Event generation or persistence.
+- Environmental phenomenon simulation.
+- Presentation or coordination protocol changes.
+- General persistence-framework redesign.
+
+**Delivery status:** Locally verified. Git commit and integration status to be recorded separately.
+
+---
+
 ## Progress-recording rules
 
 - Append entries rather than rewriting historical records.

@@ -684,15 +684,20 @@ A change to active milestone scope should be deliberate and should account for i
 
 ## 12. Immediate Delivery Sequence
 
-Milestone 4 — Persistence, Instance Lifecycle, and Zone Assignment — is implemented and locally verified.
+Milestone 4 — Persistence, Instance Lifecycle, and Zone Assignment — is complete and merged.
 
-The next delivery sequence is:
+Milestone 5 — Environmental Simulation and Clock Refinement — is in progress.
 
-1. Review the completed Milestone 4 documentation and acceptance evidence.
-2. Review and resolve the remaining cross-manager concurrency and bootstrap-recovery design questions as appropriate.
-3. Confirm the next milestone's scope and acceptance criteria before implementation.
-4. Begin Milestone 5 — Environmental Simulation and Clock Refinement — according to its documented objectives.
-5. Preserve the separation between environmental simulation, instance lifecycle, zone assignment, experience orchestration, and presentation coordination as subsequent capabilities are introduced.
+Completed implementation iterations have established canonical simulated time, deterministic temperature and wind evolution, a reusable environmental relaxation helper, and absolute simulated-time and event occurrence contracts.
+
+The current delivery sequence is:
+
+1. Review the remaining Milestone 5 requirements and determine the next focused implementation iteration.
+2. Continue expanding deterministic environmental simulation and its supporting contracts.
+3. Evaluate scheduling, event behavior, simulation history, and workload policies within their documented scope.
+4. Preserve the separation between environmental simulation, instance lifecycle, zone assignment, experience orchestration, and presentation coordination.
+
+Milestone 6 and subsequent milestones remain planned. They should not become active until their dependencies and implementation scope are appropriately established.
 
 Do not treat local implementation or verification as equivalent to a Git commit, merge, release, or deployment. Those are separate delivery decisions.
 

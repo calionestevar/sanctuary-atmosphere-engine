@@ -14,7 +14,7 @@ Authoritative scope: `docs/IMPLEMENTATION_ROADMAP.md`
 
 **Iteration 5.6 — Server-Downtime Recovery Verification**
 
-**Status:** Planned
+**Status:** Complete
 
 ### Objective
 

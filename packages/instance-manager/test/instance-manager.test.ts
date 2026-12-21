@@ -96,6 +96,77 @@ describe("InstanceManager", () => {
       expect(restored?.lastAdvancedAt).to.equal("2026-01-01T12:00:10.000Z");
     });
 
+    it("recovers downtime using the persisted non-default time rate", async () => {
+      const repository = new InMemoryInstanceRepository();
+      const originalManager = await createManager(start, repository);
+
+      await originalManager.createInstance(
+        "woodland-1",
+        environment.id,
+        initialConditions,
+        start,
+        { timeRate: 120 },
+      );
+
+      const restoredManager = await createManager(start + 10_000, repository);
+
+      const restored = await restoredManager.getInstance(
+        "woodland-1",
+        start + 10_000,
+      );
+
+      expect(restored?.timeRate).to.equal(120);
+      expect(restored?.conditions.timeOfDayMinutes).to.equal(620);
+      expect(restored?.simulatedTimeSeconds).to.equal(1200);
+      expect(restored?.lastAdvancedAt).to.equal("2026-01-01T12:00:10.000Z");
+    });
+
+    it("does not double-count downtime across successive restarts", async () => {
+      const repository = new InMemoryInstanceRepository();
+      const originalManager = await createManager(start, repository);
+
+      await originalManager.createInstance(
+        "woodland-1",
+        environment.id,
+        initialConditions,
+        start,
+        { timeRate: 60 },
+      );
+
+      // First restart: recover the first 10 seconds of downtime.
+      const firstRestoredManager = await createManager(
+        start + 10_000,
+        repository,
+      );
+
+      const firstRestored = await firstRestoredManager.getInstance(
+        "woodland-1",
+        start + 10_000,
+      );
+
+      expect(firstRestored?.simulatedTimeSeconds).to.equal(600);
+      expect(firstRestored?.lastAdvancedAt).to.equal(
+        "2026-01-01T12:00:10.000Z",
+      );
+
+      // Second restart: recover only the next 10 seconds.
+      const secondRestoredManager = await createManager(
+        start + 20_000,
+        repository,
+      );
+
+      const secondRestored = await secondRestoredManager.getInstance(
+        "woodland-1",
+        start + 20_000,
+      );
+
+      expect(secondRestored?.simulatedTimeSeconds).to.equal(1200);
+      expect(secondRestored?.conditions.timeOfDayMinutes).to.equal(620);
+      expect(secondRestored?.lastAdvancedAt).to.equal(
+        "2026-01-01T12:00:20.000Z",
+      );
+    });
+
     it("does not advance paused instances across downtime", async () => {
       const repository = new InMemoryInstanceRepository();
       const originalManager = await createManager(start, repository);
@@ -118,6 +189,120 @@ describe("InstanceManager", () => {
       expect(restored?.conditions.timeOfDayMinutes).to.equal(600);
       expect(restored?.simulatedTimeSeconds).to.equal(0);
       expect(restored?.paused).to.equal(true);
+      expect(restored?.lastAdvancedAt).to.equal("2026-01-01T12:00:00.000Z");
+      expect(restored?.simulatedAt).to.equal("2026-01-01T12:00:00.000Z");
+      expect(restored?.updatedAt).to.equal("2026-01-01T12:00:00.000Z");
+      expect(restored?.revision).to.equal(0);
+    });
+
+    it("can safely retry initialization after a downtime recovery persistence failure", async () => {
+      const repository = new InMemoryInstanceRepository();
+      const originalManager = await createManager(start, repository);
+
+      await originalManager.createInstance(
+        "woodland-1",
+        environment.id,
+        initialConditions,
+        start,
+        { timeRate: 60 },
+      );
+
+      await originalManager.createInstance(
+        "woodland-2",
+        environment.id,
+        initialConditions,
+        start,
+        { timeRate: 60 },
+      );
+
+      let shouldFail = true;
+
+      const failingRepository = {
+        loadAll: () => repository.loadAll(),
+        create: (instance: EnvironmentalInstance) =>
+          repository.create(instance),
+        update: async (instance: EnvironmentalInstance) => {
+          if (instance.id === "woodland-2" && shouldFail) {
+            shouldFail = false;
+            throw new Error("Simulated recovery persistence failure");
+          }
+
+          await repository.update(instance);
+        },
+      };
+
+      const failedManager = new InstanceManager(failingRepository);
+      failedManager.registerEnvironment(environment);
+
+      let error: unknown;
+
+      try {
+        await failedManager.initialize(start + 10_000);
+      } catch (caught) {
+        error = caught;
+      }
+
+      expect(error).to.be.instanceOf(Error);
+      expect((error as Error).message).to.equal(
+        "Simulated recovery persistence failure",
+      );
+
+      // The first recovery was persisted; the second was not.
+      const afterFailure = await repository.loadAll();
+      const firstAfterFailure = afterFailure.find(
+        (instance) => instance.id === "woodland-1",
+      );
+
+      const secondAfterFailure = afterFailure.find(
+        (instance) => instance.id === "woodland-2",
+      );
+
+      expect(firstAfterFailure?.simulatedTimeSeconds).to.equal(600);
+      expect(firstAfterFailure?.lastAdvancedAt).to.equal(
+        "2026-01-01T12:00:10.000Z",
+      );
+
+      expect(secondAfterFailure?.simulatedTimeSeconds).to.equal(0);
+      expect(secondAfterFailure?.lastAdvancedAt).to.equal(
+        "2026-01-01T12:00:00.000Z",
+      );
+
+      // A failed initialization must not expose partially restored state.
+      let accessError: unknown;
+
+      try {
+        await failedManager.getInstance("woodland-1", start + 10_000);
+      } catch (caught) {
+        accessError = caught;
+      }
+
+      expect(accessError).to.be.instanceOf(Error);
+      expect((accessError as Error).message).to.include(
+        "must be initialized before use",
+      );
+
+      // Retry from the persisted recovery boundaries.
+      await failedManager.initialize(start + 20_000);
+
+      const first = await failedManager.getInstance(
+        "woodland-1",
+        start + 20_000,
+      );
+
+      const second = await failedManager.getInstance(
+        "woodland-2",
+        start + 20_000,
+      );
+
+      // woodland-1 advances only another 10 seconds, not 20.
+      expect(first?.simulatedTimeSeconds).to.equal(1200);
+      expect(first?.conditions.timeOfDayMinutes).to.equal(620);
+      expect(first?.lastAdvancedAt).to.equal("2026-01-01T12:00:20.000Z");
+
+      // woodland-2 recovers the full 20 seconds.
+      expect(second?.simulatedTimeSeconds).to.equal(1200);
+      expect(second?.conditions.timeOfDayMinutes).to.equal(620);
+      expect(second?.lastAdvancedAt).to.equal("2026-01-01T12:00:20.000Z");
     });
   });
 
@@ -544,6 +729,11 @@ describe("InstanceManager", () => {
       expect(restored?.status).to.equal("retired");
       expect(restored?.conditions.timeOfDayMinutes).to.equal(610);
       expect(restored?.simulatedTimeSeconds).to.equal(600);
+      expect(restored?.retiredAt).to.equal("2026-01-01T12:00:10.000Z");
+      expect(restored?.lastAdvancedAt).to.equal("2026-01-01T12:00:10.000Z");
+      expect(restored?.simulatedAt).to.equal("2026-01-01T12:00:10.000Z");
+      expect(restored?.updatedAt).to.equal("2026-01-01T12:00:10.000Z");
+      expect(restored?.revision).to.equal(2);
     });
   });
 

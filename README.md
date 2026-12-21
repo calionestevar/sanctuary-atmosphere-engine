@@ -8,25 +8,59 @@ The Family & Household Portal and integrations with physical home systems are se
 
 ## Current implementation status
 
-**Milestone 4 — Persistence, Instance Lifecycle, and Zone Assignment**
+The Atmosphere Engine has established its server-authoritative environmental instance, persistence, lifecycle, zone assignment, and foundational simulation architecture.
 
-The local implementation includes:
+### Milestone 4 — Persistence, Instance Lifecycle, and Zone Assignment
 
-- Server-authoritative environmental instances.
-- Persistent instance state backed by SQLite.
+Implemented capabilities include:
+
+- Server-authoritative environmental instances with independent state and lifecycle.
+- SQLite persistence with versioned schema migrations.
 - Explicit instance creation, inspection, updates, and retirement.
-- Configurable simulation time rates, pause and resume.
-- Offline time advancement and recovery after server restart.
 - Persistent zone identities and assignments.
-- Temporary zone assignments, including nested replacements and out-of-order termination.
-- Independent zones presenting different environmental instances.
+- Temporary zone assignments with activation ordering and restoration behavior.
+- Multiple zones sharing an instance or presenting independent instances.
 - WebSocket status updates and snapshots for connected presentation clients.
 - Presentation-client reconnection and assignment restoration.
-- Automated tests and repository quality checks.
+- Restoration of persisted instance and zone state after server restart.
 
-Milestone 4 has passed its current automated and runtime verification. Its implementation remains local and uncommitted; this status does not imply that it has been merged or released.
+### Milestone 5 — Environmental Simulation and Clock Refinement
 
-The implementation roadmap records planned capabilities and work that has not yet been delivered.
+**Status:** In Progress
+
+Completed implementation iterations have established:
+
+- Canonical simulated time, measured in simulated seconds.
+- Independent simulated timelines for environmental instances.
+- Configurable per-instance simulation time rates.
+- Explicit pause and resume behavior.
+- Correct application of time-rate changes after accounting for elapsed time under the previous rate.
+- Deterministic temperature evolution toward a supplied equilibrium temperature.
+- Deterministic wind evolution toward a supplied equilibrium wind speed.
+- A shared numerical relaxation helper for compatible environmental processes.
+- Absolute simulated-time persistence across instance restoration.
+- A renderer-independent environmental event occurrence contract, including validation and simulated-time coordinates.
+
+Active, unpaused instances recover elapsed simulation time during server startup using their persisted time rate and last advancement timestamp. Paused and retired instances retain their persisted state without advancing during downtime.
+
+### Current verification work
+
+Iteration 5.6 — Server-Downtime Recovery Verification — verifies recovery across successive restarts, persisted clock configurations, paused and retired instances, and persistence failures during initialization.
+
+Focused automated tests cover these scenarios, including SQLite-backed recovery and retry behavior. Iteration 5.6 implementation, verification, and documentation are complete.
+
+### Implementation boundaries
+
+The current implementation does not include:
+
+- Event scheduling or event generation.
+- Event-history persistence.
+- Phenomenon lifecycle management.
+- Detailed weather, wildlife, or other phenomenon simulation.
+- External weather-provider acquisition or integration.
+- Experience orchestration across multiple instances and zones.
+
+These remain separate capabilities in the implementation roadmap. Their architectural contracts or future direction should not be interpreted as completed functionality.
 
 ## Architecture
 
@@ -38,6 +72,7 @@ The Atmosphere Engine separates several responsibilities:
 - **Zone Assignment** — determines which environmental instance a zone currently presents. Persistent assignments and temporary replacements are managed independently of instance lifecycle.
 - **Zone Presentation** — the client-side presentation of an assigned instance.
 - **Experience** — a future orchestration capability for coordinating environmental and presentation behavior across instances and zones.
+- **Simulation Process** — a deterministic, renderer-independent process that evolves selected environmental variables using simulated time and supplied process inputs.
 
 Environmental simulation is authoritative on the server. Presentation clients receive state; they do not own or independently advance the environmental world.
 

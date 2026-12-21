@@ -3,7 +3,11 @@ import Database from "better-sqlite3";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { EnvironmentalInstance } from "@sanctuary/environment-models";
+import { InstanceManager } from "@sanctuary/instance-manager";
+import type {
+  EnvironmentDefinition,
+  EnvironmentalInstance,
+} from "@sanctuary/environment-models";
 import { SqliteDatabase } from "../src/persistence/sqlite-database.js";
 import { SqliteInstanceRepository } from "../src/persistence/sqlite-instance-repository.js";
 
@@ -361,6 +365,190 @@ describe("SqliteInstanceRepository", () => {
 
     expect(loaded).to.deep.equal([instance]);
     expect(loaded[0]?.simulatedTimeSeconds).to.equal(86_400.5);
+  });
+
+  it("recovers downtime across successive SQLite database reopenings", async () => {
+    const environment: EnvironmentDefinition = {
+      id: "ancient-woodland",
+      name: "Ancient Woodland",
+      description: "An environment for persistence testing.",
+      schemaVersion: 1,
+    };
+
+    const start = Date.parse("2026-12-06T12:00:00.000Z");
+
+    // First process: create and persist the instance.
+    const originalManager = new InstanceManager(repository);
+    originalManager.registerEnvironment(environment);
+    await originalManager.initialize(start);
+
+    await originalManager.createInstance(
+      "woodland-office",
+      environment.id,
+      createInstance().conditions,
+      start,
+      { timeRate: 120 },
+    );
+
+    database.close();
+
+    // Second process: recover the first downtime interval.
+    database = new SqliteDatabase(databasePath);
+    repository = new SqliteInstanceRepository(database.database);
+
+    const firstRestoredManager = new InstanceManager(repository);
+    firstRestoredManager.registerEnvironment(environment);
+    await firstRestoredManager.initialize(start + 10_000);
+
+    const firstRestored = await firstRestoredManager.getInstance(
+      "woodland-office",
+      start + 10_000,
+    );
+
+    expect(firstRestored?.timeRate).to.equal(120);
+    expect(firstRestored?.simulatedTimeSeconds).to.equal(1200);
+    expect(firstRestored?.conditions.timeOfDayMinutes).to.equal(740);
+    expect(firstRestored?.lastAdvancedAt).to.equal("2026-12-06T12:00:10.000Z");
+
+    database.close();
+
+    // Third process: recover only the next downtime interval.
+    database = new SqliteDatabase(databasePath);
+    repository = new SqliteInstanceRepository(database.database);
+
+    const secondRestoredManager = new InstanceManager(repository);
+    secondRestoredManager.registerEnvironment(environment);
+    await secondRestoredManager.initialize(start + 20_000);
+
+    const secondRestored = await secondRestoredManager.getInstance(
+      "woodland-office",
+      start + 20_000,
+    );
+
+    expect(secondRestored?.timeRate).to.equal(120);
+    expect(secondRestored?.simulatedTimeSeconds).to.equal(2400);
+    expect(secondRestored?.conditions.timeOfDayMinutes).to.equal(760);
+    expect(secondRestored?.lastAdvancedAt).to.equal("2026-12-06T12:00:20.000Z");
+  });
+
+  it("safely retries downtime recovery after a SQLite persistence failure", async () => {
+    const environment: EnvironmentDefinition = {
+      id: "ancient-woodland",
+      name: "Ancient Woodland",
+      description: "An environment for persistence testing.",
+      schemaVersion: 1,
+    };
+
+    const start = Date.parse("2026-12-06T12:00:00.000Z");
+
+    const manager = new InstanceManager(repository);
+    manager.registerEnvironment(environment);
+    await manager.initialize(start);
+
+    await manager.createInstance(
+      "woodland-1",
+      environment.id,
+      createInstance().conditions,
+      start,
+      { timeRate: 60 },
+    );
+
+    await manager.createInstance(
+      "woodland-2",
+      environment.id,
+      createInstance().conditions,
+      start,
+      { timeRate: 60 },
+    );
+
+    // Fail the second instance's recovery update.
+    database.database.exec(`
+    CREATE TRIGGER fail_woodland_2_recovery
+    BEFORE UPDATE ON environmental_instances
+    WHEN OLD.id = 'woodland-2'
+    BEGIN
+      SELECT RAISE(ABORT, 'Simulated SQLite recovery failure');
+    END;
+  `);
+
+    const failedManager = new InstanceManager(repository);
+    failedManager.registerEnvironment(environment);
+
+    let error: unknown;
+
+    try {
+      await failedManager.initialize(start + 10_000);
+    } catch (caught) {
+      error = caught;
+    }
+
+    expect(error).to.be.instanceOf(Error);
+    expect((error as Error).message).to.include(
+      "Simulated SQLite recovery failure",
+    );
+
+    // The first instance was recovered and persisted.
+    // The second instance's failed UPDATE must leave its row unchanged.
+    const afterFailure = await repository.loadAll();
+
+    const firstAfterFailure = afterFailure.find(
+      (instance) => instance.id === "woodland-1",
+    );
+
+    const secondAfterFailure = afterFailure.find(
+      (instance) => instance.id === "woodland-2",
+    );
+
+    expect(firstAfterFailure?.simulatedTimeSeconds).to.equal(600);
+    expect(firstAfterFailure?.conditions.timeOfDayMinutes).to.equal(730);
+    expect(firstAfterFailure?.lastAdvancedAt).to.equal(
+      "2026-12-06T12:00:10.000Z",
+    );
+
+    expect(secondAfterFailure?.simulatedTimeSeconds).to.equal(0);
+    expect(secondAfterFailure?.conditions.timeOfDayMinutes).to.equal(720);
+    expect(secondAfterFailure?.lastAdvancedAt).to.equal(
+      "2026-12-06T12:00:00.000Z",
+    );
+    expect(secondAfterFailure?.revision).to.equal(0);
+
+    // The failed manager must not expose partially restored state.
+    let accessError: unknown;
+
+    try {
+      await failedManager.getInstance("woodland-1", start + 10_000);
+    } catch (caught) {
+      accessError = caught;
+    }
+
+    expect(accessError).to.be.instanceOf(Error);
+    expect((accessError as Error).message).to.include(
+      "must be initialized before use",
+    );
+
+    // Remove the failure and retry using the same manager.
+    database.database.exec(`
+    DROP TRIGGER fail_woodland_2_recovery;
+  `);
+
+    await failedManager.initialize(start + 20_000);
+
+    const first = await failedManager.getInstance("woodland-1", start + 20_000);
+
+    const second = await failedManager.getInstance(
+      "woodland-2",
+      start + 20_000,
+    );
+
+    // The first instance advances only the additional 10 seconds.
+    expect(first?.simulatedTimeSeconds).to.equal(1200);
+    expect(first?.conditions.timeOfDayMinutes).to.equal(740);
+    expect(first?.lastAdvancedAt).to.equal("2026-12-06T12:00:20.000Z");
+
+    // The second instance recovers the full 20 seconds.
+    expect(second?.simulatedTimeSeconds).to.equal(1200);
+    expect(second?.conditions.timeOfDayMinutes).to.equal(740);
+    expect(second?.lastAdvancedAt).to.equal("2026-12-06T12:00:20.000Z");
   });
 
   it("preserves retired instance state", async () => {

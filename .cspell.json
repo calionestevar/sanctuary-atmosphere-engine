@@ -36,6 +36,7 @@
     "**/coverage/**",
     "**/*.tsbuildinfo",
     ".git/**",
-    "package-lock.json"
+    "package-lock.json",
+    "docs/HOUSEHOLD_TECHNOLOGY_VISION.md"
   ]
 }

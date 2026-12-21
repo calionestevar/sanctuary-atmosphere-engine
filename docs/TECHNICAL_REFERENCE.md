@@ -510,6 +510,8 @@ Where stochastic behavior is used, it should contribute to plausible variation r
 
 This separation applies across environmental simulation domains, including weather, wildlife, ecology, and other discrete or evolving phenomena.
 
+The simulation core provides a deterministic weather-transition occurrence operation. It records an already-determined transition between two valid weather conditions using the existing `EnvironmentalEventOccurrence` contract. Each occurrence records the previous and resulting weather conditions, a caller-supplied identity, and the absolute simulated-time coordinate at which the transition occurred. If the weather condition is unchanged, no occurrence is produced. This operation does not determine when transitions happen, schedule or generate weather changes, or simulate ongoing weather behavior.
+
 Scheduled and probabilistic behavior should create natural variation without predictable repetition.
 
 Persistent state should preserve meaningful environmental changes through restarts.

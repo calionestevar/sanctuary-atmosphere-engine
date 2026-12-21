@@ -12,54 +12,51 @@ Authoritative scope: `docs/IMPLEMENTATION_ROADMAP.md`
 
 ## Current iteration
 
-**Iteration 5.6 — Server-Downtime Recovery Verification**
+**Iteration 5.7 — Deterministic Weather-Transition Events**
 
 **Status:** Complete
 
 ### Objective
 
-Verify that persisted environmental instances recover accurately across server downtime, preserving their independent simulated timelines, configured time rates, pause states, and lifecycle status.
+Implement deterministic recording of discrete weather-condition transitions using the established Environmental Event Occurrence contract and canonical absolute simulated-time coordinates.
 
 ### Architectural context
 
-Each Environmental Instance owns an independent clock with:
+A discrete occurrence records that an event happened at a particular point on an Environmental Instance's simulated timeline. It does not own or simulate the ongoing behavior of the associated phenomenon.
 
-- A persisted time rate.
-- An independent pause state.
-- A real-world timestamp recording its last advancement.
-- An absolute simulated-time counter.
-
-During initialization, active and unpaused instances recover elapsed simulated time using their persisted clock configuration. Paused and retired instances must remain unchanged.
+This iteration establishes one concrete event behavior: recording an already-determined change between two valid weather conditions.
 
 ### Investigation and implementation scope
 
-- Review existing startup restoration and downtime-recovery behavior.
-- Verify recovery using non-default persisted time rates.
-- Verify recovery from an already nonzero absolute simulated-time counter.
-- Verify successive restart recovery without double-counting elapsed time.
-- Verify paused and retired instance behavior.
-- Verify persistence failure handling during initialization.
-- Add or refine focused automated tests where coverage is missing.
-- Correct any defects revealed by these tests.
+- Add a deterministic weather-transition occurrence operation to `@sanctuary/simulation-core`.
+- Reuse the existing `EnvironmentalEventOccurrence` contract.
+- Record the previous and resulting weather conditions.
+- Use the caller-supplied occurrence ID and absolute simulated-time coordinate.
+- Return no occurrence when the weather condition is unchanged.
+- Validate all inputs, including no-op inputs.
+- Add focused tests for transitions, no-op behavior, timestamp boundaries, invalid inputs, determinism, and input immutability.
+- Update relevant architectural and progress documentation.
 
 ### Explicit non-goals
 
-- New clock architecture.
-- Timer or scheduler implementation.
-- Event generation or persistence.
-- Environmental phenomenon simulation.
-- Changes to presentation or coordination protocols.
-- General persistence-framework redesign.
+- Weather-transition scheduling.
+- Probabilistic event generation.
+- Event persistence or history.
+- Event orchestration or dispatch.
+- Weather evolution or phenomenon lifecycle management.
+- Renderer or presentation integration.
+- General-purpose event framework.
 
 ### Definition of done
 
-- Recovery behavior is verified against persisted clock configuration.
-- Absolute simulated time remains continuous across successive restarts.
-- Paused and retired instances do not advance during downtime.
-- Persistence failures do not publish unpersisted state as authoritative.
-- Applicable automated tests and project quality gates pass.
+- The operation records valid weather transitions deterministically.
+- Unchanged weather produces no occurrence.
+- Invalid inputs are rejected.
+- Occurrences use canonical absolute simulated-time coordinates.
+- Focused tests and applicable project quality gates pass.
+- Documentation reflects the implemented behavior and its boundaries.
 - Changes are reviewed before Git operations.
 
 ### Working rule
 
-One focused iteration at a time. Verify existing behavior before introducing implementation changes. Preserve established clock semantics and avoid expanding the task beyond demonstrated requirements.
+Keep this iteration focused on recording a discrete occurrence that has already been determined. Do not introduce scheduling, generation, persistence, or phenomenon lifecycle responsibilities.

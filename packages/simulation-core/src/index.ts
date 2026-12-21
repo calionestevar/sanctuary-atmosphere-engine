@@ -1,4 +1,8 @@
-import type { EnvironmentalConditions } from "@sanctuary/environment-models";
+import type {
+  EnvironmentalConditions,
+  EnvironmentalEventOccurrence,
+  WeatherCondition,
+} from "@sanctuary/environment-models";
 
 /**
  * Advances environmental conditions by a duration of simulated time.
@@ -160,4 +164,96 @@ export function advanceWind(input: WindProcessInput): number {
     elapsedSimulatedSeconds,
     timeConstantSeconds,
   );
+}
+
+const validWeatherConditions: readonly WeatherCondition[] = [
+  "clear",
+  "cloudy",
+  "rain",
+  "storm",
+  "snow",
+  "fog",
+];
+
+function isWeatherCondition(value: unknown): value is WeatherCondition {
+  return (
+    typeof value === "string" &&
+    validWeatherConditions.includes(value as WeatherCondition)
+  );
+}
+
+/**
+ * Event-specific data describing a discrete weather transition.
+ */
+export interface WeatherTransitionEventData {
+  readonly previousWeather: WeatherCondition;
+  readonly currentWeather: WeatherCondition;
+}
+
+/**
+ * Inputs for recording a deterministic weather-transition occurrence.
+ *
+ * The caller determines that the transition has occurred and supplies
+ * its identity and absolute simulated-time coordinate.
+ */
+export interface WeatherTransitionOccurrenceInput {
+  readonly id: string;
+  readonly previousWeather: WeatherCondition;
+  readonly currentWeather: WeatherCondition;
+  readonly occurredAtSimulatedTimeSeconds: number;
+}
+
+/**
+ * Records an already-determined weather transition.
+ *
+ * Returns null when the weather condition is unchanged. This operation
+ * does not schedule, generate, or evolve weather behavior.
+ */
+export function createWeatherTransitionOccurrence(
+  input: WeatherTransitionOccurrenceInput,
+): EnvironmentalEventOccurrence<
+  "weather-transition",
+  WeatherTransitionEventData
+> | null {
+  const {
+    id,
+    previousWeather,
+    currentWeather,
+    occurredAtSimulatedTimeSeconds,
+  } = input;
+
+  if (typeof id !== "string" || id.trim().length === 0) {
+    throw new TypeError("Occurrence ID must be a non-empty string.");
+  }
+
+  if (!isWeatherCondition(previousWeather)) {
+    throw new TypeError("Previous weather must be a valid weather condition.");
+  }
+
+  if (!isWeatherCondition(currentWeather)) {
+    throw new TypeError("Current weather must be a valid weather condition.");
+  }
+
+  if (
+    !Number.isFinite(occurredAtSimulatedTimeSeconds) ||
+    occurredAtSimulatedTimeSeconds < 0
+  ) {
+    throw new RangeError(
+      "Occurrence simulated time must be a finite non-negative number.",
+    );
+  }
+
+  if (previousWeather === currentWeather) {
+    return null;
+  }
+
+  return {
+    id,
+    type: "weather-transition",
+    occurredAtSimulatedTimeSeconds,
+    data: {
+      previousWeather,
+      currentWeather,
+    },
+  };
 }

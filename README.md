@@ -47,7 +47,7 @@ Active, unpaused instances recover elapsed simulation time during server startup
 
 Iteration 5.6 — Server-Downtime Recovery Verification — verifies recovery across successive restarts, persisted clock configurations, paused and retired instances, and persistence failures during initialization.
 
-Focused automated tests cover these scenarios, including SQLite-backed recovery and retry behavior. The iteration's implementation and quality gates have been verified; final documentation review remains in progress.
+Focused automated tests cover these scenarios, including SQLite-backed recovery and retry behavior. Iteration 5.6 implementation, verification, and documentation are complete.
 
 ### Implementation boundaries
 

@@ -692,12 +692,10 @@ Completed implementation iterations have established canonical simulated time, d
 
 The current delivery sequence is:
 
-1. Finalize and review Iteration 5.6 documentation and verification evidence.
-2. Record Iteration 5.6 as completed in the current-iteration and task-tracking documentation.
-3. Review the remaining Milestone 5 requirements and determine the next focused implementation iteration.
-4. Continue expanding deterministic environmental simulation and its supporting contracts.
-5. Evaluate scheduling, event behavior, simulation history, and workload policies within their documented scope.
-6. Preserve the separation between environmental simulation, instance lifecycle, zone assignment, experience orchestration, and presentation coordination.
+1. Review the remaining Milestone 5 requirements and determine the next focused implementation iteration.
+2. Continue expanding deterministic environmental simulation and its supporting contracts.
+3. Evaluate scheduling, event behavior, simulation history, and workload policies within their documented scope.
+4. Preserve the separation between environmental simulation, instance lifecycle, zone assignment, experience orchestration, and presentation coordination.
 
 Milestone 6 and subsequent milestones remain planned. They should not become active until their dependencies and implementation scope are appropriately established.
 

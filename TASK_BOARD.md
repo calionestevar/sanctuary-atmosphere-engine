@@ -6,7 +6,6 @@ The implementation roadmap and technical reference remain authoritative for arch
 
 ## Next
 
-- [ ] [SIM] Define and implement discrete environmental event behavior.
 - [ ] [SIM] Evaluate scheduled environmental behavior.
 - [ ] [SIM] Evaluate probabilistic environmental behavior.
 - [ ] [SIM] Determine appropriate simulation history requirements.
@@ -37,6 +36,7 @@ The implementation roadmap and technical reference remain authoritative for arch
 - [x] [SIM] Iteration 5.5 — Define immutable environmental event occurrence contracts and shared validation.
 - [x] [DOCS] Document occurrence/process separation and meaningful simulation variation.
 - [x] [CLOCK] Iteration 5.6 — Verify server-downtime recovery across persisted simulated-time state, time rates, pause states, and instance lifecycle.
+- [x] [SIM] Iteration 5.7 — Implement deterministic weather-transition occurrences using canonical simulated time.
 
 ## Board conventions
 

@@ -248,6 +248,28 @@ Provider acquisition and outside-weather presentation remain outside Milestone 5
 
 **Delivery status:** Locally verified. Git commit and integration status to be recorded separately.
 
+## Iteration 5.7 — Deterministic Weather-Transition Events
+
+Implemented `createWeatherTransitionOccurrence` in `@sanctuary/simulation-core`.
+
+The operation records an already-determined transition between valid weather conditions using the existing `EnvironmentalEventOccurrence` contract. Occurrences preserve the caller-supplied ID, previous and resulting weather conditions, and canonical absolute simulated-time coordinate. Unchanged weather returns `null`. Invalid IDs, weather conditions, and simulated-time coordinates are rejected.
+
+The operation is deterministic and does not mutate its input. Scheduling, probabilistic generation, persistence, orchestration, and ongoing weather simulation remain outside its scope.
+
+Verification:
+
+- Focused weather-transition tests passed.
+- Full test suite: 186 passing.
+- Workspace typecheck passed.
+- Test typecheck passed.
+- ESLint passed.
+- Prettier format check passed.
+- Spellcheck passed with zero issues.
+- `git diff --check` passed.
+- Full workspace production build passed, including the presentation-client Vite build.
+
+**Delivery status:** Locally verified. Git commit and integration status to be recorded separately.
+
 ---
 
 ## Progress-recording rules

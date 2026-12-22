@@ -328,7 +328,62 @@ Evaluated scheduled environmental behavior against the established Environmental
 
 No production-code changes or simulation implementation were part of this iteration.
 
-**Delivery status:** Documentation prepared for review. Git commit and integration status to be recorded separately.
+**Delivery status:** Merged through PR #21. Merge commit: `6f42180000b24dd6c73ac4e9488b86c22903e067`.
+
+---
+
+## Milestone 5 — Iteration 5.9: Probabilistic Environmental Behavior and External Influence Evaluation
+
+**Status:** Architectural evaluation completed; documentation prepared for review.
+
+### Architectural evaluation
+
+Evaluated probabilistic environmental behavior, external stimuli, context-sensitive occurrence selection, external influence lifecycles, and Environmental Instance branching and convergence.
+
+### Decisions established
+
+- Distinguished autonomous simulation, scheduled behavior, external stimuli, and external environmental context.
+- Established support for both direct external occurrence requests and probabilistic influence.
+- Distinguished environmental eligibility constraints from relative selection weights.
+- Established context-sensitive occurrence pools and configurable Reject, Defer, Fallback, and Override policies when no candidate is eligible.
+- Distinguished accepted external triggers from successfully generated occurrences.
+- Established immediate, temporary, and persistent external influence lifetimes.
+- Established architectural support for stacking, combining, refreshing, replacing, threshold accumulation, and explicit conflict handling.
+- Established gradual influence decay according to simulated time, with strength and duration treated as independent dimensions.
+- Clarified that Zone-specific presentation preferences may differ without changing shared instance simulation state.
+- Established explicit Environmental Instance branching when independently evolving authoritative state is required.
+- Established explicit convergence into a new Environmental Instance without overwriting source branches.
+- Established preservation of source, branch, convergence, and restoration history.
+
+### Explicitly deferred
+
+- Probabilistic algorithms and deterministic random derivation.
+- Probabilistic evaluation intervals and activity budgets.
+- External stimulus ingestion, authorization, validation, and idempotency implementation.
+- Occurrence-pool schemas and selection algorithms.
+- Deferred-trigger expiration and execution.
+- Influence schemas, persistence, conflict resolution, and decay algorithms.
+- Branch snapshot semantics and clock initialization.
+- Convergence reconciliation algorithms.
+- Instance lineage persistence and lifecycle implementation.
+- Restoration and historical retention policies.
+- Provider integration and presentation changes.
+
+### Documentation
+
+- Added ADR-0005, Probabilistic Environmental Behavior and External Influence.
+- Added ADR-0006, Environmental Instance Branching and State Convergence.
+- Expanded Technical Reference §7.4 with external stimuli, context-sensitive occurrence pools, influence lifecycle, and branching/convergence architecture.
+- Clarified Zone Assignment and instance simulation ownership in §6.4.
+- Added DEC-027 and DEC-028 to the Technical Reference decision register.
+- Updated the Technical Reference revision history to v1.9.
+- Updated CURRENT.md and TASK_BOARD.md to reflect Iteration 5.9 and its deferred implementation work.
+
+### Product requirement status
+
+No product requirement is marked implemented by this architectural evaluation. SIM-009, SIM-010, and CTX-006 through CTX-009 retain their existing statuses.
+
+No production-code changes or simulation implementation are part of this iteration.
 
 ---
 

@@ -6,7 +6,6 @@ The implementation roadmap and technical reference remain authoritative for arch
 
 ## Next
 
-- [ ] [SIM] Evaluate probabilistic environmental behavior.
 - [ ] [SIM] Determine appropriate simulation history requirements.
 - [ ] [SIM] Evaluate simulation workload and level-of-detail policies.
 
@@ -19,11 +18,13 @@ The implementation roadmap and technical reference remain authoritative for arch
 - [ ] [SIM] Evaluate recurring schedules when recurrence is approved.
 - [ ] [SIM] Implement recurring schedules when recurrence is approved.
 - [ ] [SIM] Evaluate and implement behavior-specific missed-occurrence handling.
-- [ ] [SIM] Evaluate probabilistic simulation mechanisms, including individual probabilities or rates, weighted selection, optional activity budgets, and deterministic random derivation.
+- [ ] [SIM] Implement probabilistic environmental behavior, including approved probability or rate models, weighted selection, optional activity budgets, and reproducible random derivation.
 - [ ] [CTX] Implement normalized external context contracts and provenance.
 - [ ] [CTX] Implement weather-provider integration in the appropriate later milestone.
 - [ ] [PRESENTATION] Present external weather independently of simulated environmental state.
 - [ ] [PRESENTATION] Support independently configurable presentation of external and simulated weather.
+- [ ] [SIM] Implement external stimulus handling, context-sensitive occurrence pools, and influence lifecycles.
+- [ ] [SIM] Implement explicit Environmental Instance branching, convergence, and restoration after their state and lifecycle contracts are approved.
 
 ## Done
 
@@ -42,6 +43,7 @@ The implementation roadmap and technical reference remain authoritative for arch
 - [x] [CLOCK] Iteration 5.6 — Verify server-downtime recovery across persisted simulated-time state, time rates, pause states, and instance lifecycle.
 - [x] [SIM] Iteration 5.7 — Implement deterministic weather-transition occurrences using canonical simulated time.
 - [x] [DOCS] Iteration 5.8 — Evaluate simulated-time scheduling, recurrence compatibility, occurrence ordering, missed-occurrence policies, and the separation of probabilistic simulation.
+- [x] [DOCS] Iteration 5.9 — Evaluate probabilistic environmental behavior, external influence, context-sensitive occurrence selection, and Environmental Instance branching and convergence.
 
 ## Board conventions
 

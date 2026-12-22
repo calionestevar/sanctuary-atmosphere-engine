@@ -135,10 +135,6 @@ Established the server as the authority for environmental instance state.
 
 The milestone was merged locally, with commit `dc614f8` representing the Milestone 3 merge.
 
----
-
-## 4. Active Milestone
-
 ### Milestone 4 — Persistence, Instance Lifecycle, and Zone Assignment
 
 **Status:** Complete — implemented and locally verified.
@@ -269,13 +265,17 @@ The work remains local and uncommitted. This status does not imply that the impl
 
 ---
 
-## 5. Planned Core Milestones
+## 4. Active Milestone
 
-The following milestones are planned. Their precise sequencing and scope may be refined as Milestone 4 is completed and the implementation exposes additional requirements.
+Milestone 5 is currently in progress. Iterations 5.1 through 5.7 have established and verified foundational simulated-time and environmental-process capabilities. Iterations 5.8 and 5.9 have established additional architectural decisions governing scheduling, probabilistic behavior, external influence, and Environmental Instance branching and convergence.
+
+The remaining milestone work includes simulation history requirements, process coordination, workload and level-of-detail policies, and implementation of the approved simulation mechanisms.
+
+The following scope and acceptance criteria describe the milestone's broader intended outcome. Architectural decisions and documentation do not, by themselves, satisfy implementation or verification criteria.
 
 ### Milestone 5 — Environmental Simulation and Clock Refinement
 
-**Status:** Planned
+**Status:** In Progress
 
 **Objective:** Strengthen the simulation model so environmental instances can evolve independently of their presentation clients.
 
@@ -304,6 +304,12 @@ The following milestones are planned. Their precise sequencing and scope may be 
 - Simulation behavior can be tested independently of presentation.
 
 **Scope boundary:** Milestone 5 establishes deterministic environmental processes and the simulation contracts they require. It does not implement weather-provider integrations, external observation acquisition, or outside-weather presentation. Processes may consume validated inputs supplied through their interfaces, but provider acquisition and presentation remain separate capabilities.
+
+---
+
+## 5. Planned Core Milestones
+
+The following milestones remain planned. Their precise sequencing and scope may be refined as Milestone 5 progresses and implementation exposes additional requirements.
 
 ### Milestone 6 — Environmental Context and Integration Framework
 

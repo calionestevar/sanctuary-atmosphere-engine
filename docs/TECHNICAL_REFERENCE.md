@@ -4,7 +4,7 @@
 
 **Document purpose:** Living architectural reference for the technical systems, software, programming, integrations, automation, and environmental simulation capabilities of The Sanctuary.
 
-**Revision:** 1.8
+**Revision:** 1.9
 **Updated:** December 21, 2026
 
 ---
@@ -345,6 +345,8 @@ Assignments must reference eligible Environmental Instances. An unavailable or r
 
 Zone Assignment Management is independent of Environmental Instance creation, simulation, and retirement. It is also distinct from Experience Orchestration.
 
+Zone-specific presentation and external-context preferences may differ without changing the authoritative simulation state of a shared Environmental Instance. Any configuration that requires independently evolving environmental state must use an explicit Environmental Instance branching operation. Such an operation requires explanation and confirmation and is governed by ADR-0006. Zone Assignment itself must not silently create branches or modify instance simulation policy.
+
 ## 6.5 Experience
 
 An Experience is a first-class orchestration concept representing a coordinated presentation or interaction involving one or more Environmental Instances, zones, and presentation capabilities.
@@ -585,6 +587,76 @@ Deterministic random derivation should be considered where reproducibility is re
 
 These are deferred design considerations. The probability model, random derivation, activity-budget semantics, and associated contracts must be evaluated and decided when probabilistic simulation is scheduled for implementation.
 
+### External stimuli and context-sensitive behavior
+
+**Established architectural direction — ADR-0005:** Environmental behavior may arise through autonomous simulation, scheduling, external stimuli, and interpreted environmental context. These mechanisms may interact while retaining distinct responsibilities.
+
+External stimuli may either directly request an occurrence or influence the probability of eligible behavior without guaranteeing an occurrence. An external input is not automatically an occurrence and must not directly mutate authoritative environmental state.
+
+Probabilistic simulation should support individual probabilities or rates and relative weighted selection among eligible behaviors. Environmental conditions may influence both eligibility and likelihood.
+
+Eligibility constraints and selection weights are distinct:
+
+- Eligibility determines whether a candidate may occur under current conditions.
+- Selection weights influence relative likelihood among eligible candidates.
+
+A high selection weight must not implicitly bypass a hard eligibility constraint.
+
+An external stimulus may initiate selection from a configured occurrence pool. Pools may contain different occurrence categories, and candidate eligibility and selection may depend on environmental conditions and configured rules.
+
+Pool behavior may explicitly respect or selectively override designated environmental constraints. Constraint bypass is never implicit or universal.
+
+When no candidate is eligible, a pool may use a configured policy:
+
+- **Reject:** Do not generate an occurrence.
+- **Defer:** Retain the accepted trigger for later evaluation until eligibility or expiration.
+- **Fallback:** Select a designated alternative.
+- **Override:** Explicitly bypass a configured constraint.
+
+Acceptance of an external trigger is distinct from successful occurrence generation. Deferred triggers retain identity and provenance, and repeated delivery must not create duplicate effects.
+
+A pool is a selection mechanism and is not necessarily a probabilistic simulation process.
+
+### External influence lifecycle
+
+External influences may have immediate, temporary, or persistent lifetimes.
+
+Temporary influence duration is measured in simulated time and therefore follows the owning Environmental Instance's pause and acceleration semantics. Persistent influences remain until an explicit termination condition or intervention occurs.
+
+Multiple influences may be handled through configured policies, including independent stacking, combination, refresh, replacement, accumulated thresholds, and explicit conflict resolution.
+
+Influence strength and duration are independent dimensions. A new input may strengthen an influence, extend its duration, affect both, or refresh it without changing either dimension.
+
+Ongoing influences may decay gradually according to simulated time. Different influence types may use different decay rates or curves. New inputs may refresh or strengthen a decaying influence.
+
+Natural decay is distinct from explicit withdrawal or termination. Reaching zero strength is not necessarily equivalent to explicit termination.
+
+Influence provenance and relevant lifecycle state must remain available throughout the influence's lifetime and survive persistence and restart.
+
+The exact probability model, pool-selection algorithm, influence contracts, decay curves, conflict policies, and persistence mechanisms remain future implementation decisions.
+
+### Zone-specific policy and authoritative instance state
+
+Zone Presentation may independently determine how external observations and simulated conditions are presented. Zone-specific presentation preferences do not imply ownership of simulation state.
+
+Simulation policies that alter authoritative environmental state belong to the Environmental Instance. Multiple Zones sharing one instance therefore share its authoritative simulation policy and evolving state.
+
+If a Zone requests a configuration that requires independently evolving environmental state, the system must propose an explicit instance branch and explain its consequences before obtaining confirmation. It must not silently diverge shared state.
+
+### Environmental Instance branching and convergence
+
+**Established architectural direction — ADR-0006:** Environmental state divergence is represented by explicit Environmental Instance branching.
+
+A branch creates a new Environmental Instance from the current state of a source instance. The branch receives its own identity, clock, schedules, and evolving state. The source remains historically identifiable and recoverable.
+
+Branching requires an explanation of its consequences and explicit confirmation. It must not occur implicitly as a side effect of Zone configuration.
+
+Convergence is also explicit and requires confirmation. It creates a new Environmental Instance whose initial state is derived by reconciling the selected branches. It does not overwrite either source branch.
+
+The original instance and all branches remain historically identifiable after convergence. The original may be restored without erasing branch or convergence history. Restoration of an Environmental Instance is not a whole-application rewind.
+
+The exact state-copying semantics, clock initialization, reconciliation algorithm, lifecycle transitions, lineage schema, and retention policy remain future design decisions.
+
 ### Architectural responsibilities
 
 The following responsibilities remain separate:
@@ -595,6 +667,10 @@ The following responsibilities remain separate:
 - Probabilistic simulation independently evaluates chance-based environmental behavior.
 - Simulation core provides deterministic domain calculations and contracts without persistence, server timer, or presentation dependencies.
 - Application orchestration coordinates advancement, evaluation, execution, and persistence.
+- External influence handling validates and interprets incoming stimuli and manages configured influence lifecycles.
+- Occurrence selection evaluates candidate eligibility and selection policy independently of the process that initiates selection.
+- Environmental Instance lifecycle orchestration coordinates explicit branching, convergence, and restoration.
+- Zone Assignment and Zone Presentation do not own shared instance simulation state.
 
 The InstanceManager must not become a general-purpose simulation engine. Scheduling and probabilistic simulation must not own rendering or presentation responsibilities.
 
@@ -944,13 +1020,33 @@ The production Sanctuary Coordination Layer protocol and topology, rendering eng
 
 ## Simulation
 
-- What should own environmental time and progression?
-- How should simulation clocks and progression scale across different simulation subsystems?
-- What persistence and migration strategy should support future changes to Environment Definitions and instance schemas?
-- What backup, retention, and historical-state capabilities will be required?
-- What simulation frequency is needed for different environmental systems?
-- How should ecology, wildlife, weather, and events interact?
-- What level of simulation detail is appropriate for different hardware and environments?
+- How should time-stepped and event-driven simulation processes coordinate their advancement and state dependencies?
+- What simulation frequencies and evaluation intervals are appropriate for different environmental systems?
+- How should ecological, wildlife, weather, and environmental-event processes coordinate their evolving state and dependencies?
+- What persistence, schema-versioning, and migration strategies should support evolving environmental state and simulation contracts?
+- What backup, historical retention, and recovery capabilities will be required for Environmental Instances, including their branching and convergence lineage?
+- How should simulation workload and level-of-detail policies allocate resources across instances, processes, and environmental phenomena?
+- What simulation fidelity is appropriate for different environmental systems and hardware capabilities?
+
+### Probabilistic behavior and external influence
+
+- What probability, rate, and weighted-selection models should govern eligible environmental behavior?
+- How should deterministic random derivation and probabilistic evaluation windows preserve reproducibility across different advancement intervals and restarts?
+- What activity-budget and occurrence-density controls are appropriate?
+- How should external stimuli be authenticated, authorized, validated, deduplicated, and handled when delayed or delivered out of order?
+- What exact schemas and algorithms should govern occurrence pools, candidate selection, and deferred-trigger expiration?
+- How should influence compatibility, stacking, combination, replacement, conflict resolution, caps, and threshold accumulation be defined?
+- What decay curves, termination conditions, and persistence semantics should apply to different influence types?
+
+### Environmental Instance branching and convergence
+
+- What environmental state should be copied, reinitialized, or otherwise handled when creating a branch?
+- How should branch clock coordinates, time rates, and time-dependent state be initialized?
+- What lifecycle state should the source instance occupy while its branches evolve independently?
+- How should convergence reconcile different categories of environmental state and resolve incompatible values?
+- Should convergence support more than two source instances?
+- How should restoration affect clocks, assignments, and instance lifecycle without erasing historical lineage?
+- What lineage, retention, and cleanup policies should govern original instances, branches, and converged instances?
 
 ## Asset management
 
@@ -1016,6 +1112,8 @@ The production Sanctuary Coordination Layer protocol and topology, rendering eng
 - Compatible experiences may operate concurrently; ending one experience must not destroy unrelated active experiences or Environmental Instances.
 - The Experience Orchestrator does not own Environmental Instance simulation state.
 - **DEC-026 — Simulated-Time Scheduling and Occurrence Generation:** Establishes simulated time as the authoritative scheduling domain, separates schedules from occurrences, defines evaluation ordering and missed-occurrence policy categories, and distinguishes probabilistic simulation from scheduling. See ADR-0004 for the complete decision.
+- **DEC-027 — Probabilistic Environmental Behavior and External Influence:** Establishes distinct autonomous, scheduled, externally triggered, and context-influenced behavior mechanisms; supports direct occurrence requests, probabilistic influence, context-sensitive occurrence pools, configurable influence lifecycles, and instance-owned simulation policy. See ADR-0005 for the complete decision.
+- **DEC-028 — Environmental Instance Branching and State Convergence:** Establishes explicit, confirmed branching for independent environmental state, preservation of source and branch lineage, and convergence into a new Environmental Instance without overwriting source histories. See ADR-0006 for the complete decision.
 
 ## Provisional directions
 
@@ -1147,3 +1245,21 @@ Updates include:
 - Added ADR-0004 as the durable decision record.
 
 No scheduler, recurrence engine, probabilistic simulation mechanism, or associated persistence implementation was introduced by this revision.
+
+## v1.9 — December 21, 2026
+
+Recorded the Iteration 5.9 architectural evaluation of probabilistic environmental behavior, external influence, and Environmental Instance branching and convergence.
+
+Updates include:
+
+- Distinguished autonomous simulation, scheduled behavior, external stimuli, and external environmental context.
+- Established support for direct occurrence requests and probabilistic influence from external stimuli.
+- Defined context-sensitive occurrence pools, eligibility constraints, selection weights, and configurable no-candidate policies.
+- Established immediate, temporary, and persistent external influence lifetimes.
+- Defined architectural direction for influence combination, refresh, replacement, threshold behavior, and gradual simulated-time decay.
+- Clarified the distinction between Zone-level presentation preferences and instance-owned simulation policy.
+- Established explicit Environmental Instance branching for independently evolving environmental state.
+- Established explicit convergence into a new Environmental Instance while preserving source histories and lineage.
+- Added ADR-0005 and ADR-0006 as durable decision records.
+
+No probabilistic simulation, external stimulus ingestion, occurrence-pool selection, influence lifecycle, branching, convergence, restoration, or associated persistence implementation was introduced by this revision.

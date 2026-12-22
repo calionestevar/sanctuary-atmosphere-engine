@@ -43,11 +43,14 @@ Completed implementation iterations have established:
 
 Active, unpaused instances recover elapsed simulation time during server startup using their persisted time rate and last advancement timestamp. Paused and retired instances retain their persisted state without advancing during downtime.
 
-### Current verification work
+### Recent development work
 
-Iteration 5.6 — Server-Downtime Recovery Verification — verifies recovery across successive restarts, persisted clock configurations, paused and retired instances, and persistence failures during initialization.
+- **Iteration 5.6 — Server-Downtime Recovery Verification:** Verified persisted clock recovery, time-rate behavior, pause states, retired instances, and persistence-failure handling.
+- **Iteration 5.7 — Deterministic Weather-Transition Occurrences:** Established a deterministic operation for recording weather transitions using canonical simulated time.
+- **Iteration 5.8 — Simulated-Time Scheduling Architecture:** Established simulated-time scheduling semantics, occurrence ordering, missed-occurrence policies, and the separation of probabilistic simulation from scheduling.
+- **Iteration 5.9 — Probabilistic Environmental Behavior and External Influence:** Established architectural direction for probabilistic behavior, external stimuli, context-sensitive occurrence selection, influence lifecycles, and Environmental Instance branching and convergence.
 
-Focused automated tests cover these scenarios, including SQLite-backed recovery and retry behavior. Iteration 5.6 implementation, verification, and documentation are complete.
+Iterations 5.8 and 5.9 were architectural evaluations and documentation work. Their decisions do not imply that the corresponding simulation mechanisms have been implemented.
 
 ### Implementation boundaries
 

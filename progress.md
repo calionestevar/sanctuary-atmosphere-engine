@@ -385,6 +385,62 @@ No product requirement is marked implemented by this architectural evaluation. S
 
 No production-code changes or simulation implementation are part of this iteration.
 
+## Milestone 5 — Iteration 5.10: Environmental Simulation History and Reconstruction Evaluation
+
+**Status:** Architectural evaluation completed; documentation prepared for review.
+
+### Architectural evaluation
+
+Evaluated historical-state preservation, recorded-outcome reconstruction, provenance, snapshots, consistency, uncertainty, and retention requirements for Environmental Instances.
+
+### Decisions established
+
+- Each Environmental Instance owns an independent chronological history.
+- Branching records the source instance and exact source-state coordinate. Converged instances begin independent histories linked to both contributing histories.
+- Historical reconstruction uses complete snapshots and recorded authoritative outcomes. It does not rerun historical simulation decisions or require deterministic replay.
+- External observations, simulation decisions, generated occurrences, authoritative state changes, and lifecycle operations remain distinct historical record categories.
+- Historical provenance preserves material inputs, decision context, configuration versions, and explicit causal relationships.
+- Authoritative state changes and their required historical outcome records must be persisted as one logically atomic operation.
+- Committed historical records are immutable. Corrections and administrative interventions are represented by additional records referencing the affected history.
+- Historical records preserve stable identity, simulated-time coordinates, and deterministic equal-time ordering independent of database retrieval order.
+- Behavior-affecting Environment Definition and configuration versions remain historically identifiable.
+- Gradual processes record meaningful transitions and milestones rather than every internal numerical update.
+- Snapshot creation uses a hybrid strategy: periodic snapshots, lifecycle-triggered snapshots, and additional operational checkpoints.
+- Historical records and snapshots have distinct retention requirements. Pruning must preserve active-instance recovery and reconstruction dependencies.
+- Reconstruction explicitly reports completeness and uncertainty. Guaranteed reconstruction applies within configured retention coverage; best-effort reconstruction outside that coverage requires confirmation and must never be represented as authoritative.
+- Historical information is exposed through read-oriented query boundaries. Historical consumers cannot mutate committed records.
+
+### Explicitly deferred
+
+- Historical record, provenance, state-transition, snapshot, and lineage schemas.
+- Database migrations and exact transaction boundaries.
+- Identifier formats and equal-time ordering algorithms.
+- Snapshot intervals, triggers, and operational thresholds.
+- Retention periods, storage quotas, archival, and cleanup automation.
+- Environment Definition artifact and version-storage strategy.
+- Reconstruction algorithms and historical query APIs.
+- Process-specific historical-significance policies.
+- Branch and convergence lineage representation and reconciliation.
+- Best-effort reconstruction interaction and confirmation details.
+
+Deterministic replay, preservation of old simulation algorithms, random seeds, and identical historical re-execution are not requirements established by this evaluation.
+
+### Documentation
+
+- Added ADR-0007, Environmental Simulation History and Reconstruction.
+- Expanded Technical Reference §7.6 with the approved history, provenance, reconstruction, snapshot, consistency, and retention architecture.
+- Added DEC-029 to the Technical Reference decision register.
+- Updated the Technical Reference revision history to v1.10.
+- Updated CURRENT.md, TASK_BOARD.md, and the implementation roadmap to reflect the completed evaluation and remaining implementation work.
+
+### Product requirement status
+
+No product requirement is marked implemented by this architectural evaluation. SIM-011 and all other related requirements retain their existing statuses.
+
+No production-code changes, persistence implementation, database migrations, or simulation-history tests are part of this iteration.
+
+**Delivery status:** Architectural decisions documented and reviewed. Implementation and verification remain future work.
+
 ---
 
 ## Progress-recording rules

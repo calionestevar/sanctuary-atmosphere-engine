@@ -6,7 +6,7 @@ The implementation roadmap and technical reference remain authoritative for arch
 
 ## Next
 
-- [ ] [SIM] Determine appropriate simulation history requirements.
+- [ ] [SIM] Implement simulation history records, snapshots, and historical reconstruction according to ADR-0007.
 - [ ] [SIM] Evaluate simulation workload and level-of-detail policies.
 
 ## Later / Backlog
@@ -44,6 +44,7 @@ The implementation roadmap and technical reference remain authoritative for arch
 - [x] [SIM] Iteration 5.7 — Implement deterministic weather-transition occurrences using canonical simulated time.
 - [x] [DOCS] Iteration 5.8 — Evaluate simulated-time scheduling, recurrence compatibility, occurrence ordering, missed-occurrence policies, and the separation of probabilistic simulation.
 - [x] [DOCS] Iteration 5.9 — Evaluate probabilistic environmental behavior, external influence, context-sensitive occurrence selection, and Environmental Instance branching and convergence.
+- [x] [DOCS] Iteration 5.10 — Evaluate environmental simulation history, recorded-outcome reconstruction, provenance, snapshots, consistency, uncertainty, and retention.
 
 ## Board conventions
 

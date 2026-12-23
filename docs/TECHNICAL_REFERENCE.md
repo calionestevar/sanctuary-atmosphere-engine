@@ -1,11 +1,11 @@
 # The Sanctuary — Atmosphere & Immersion Engine
 
-## Technical Reference v1.8
+## Technical Reference v1.10
 
 **Document purpose:** Living architectural reference for the technical systems, software, programming, integrations, automation, and environmental simulation capabilities of The Sanctuary.
 
-**Revision:** 1.9
-**Updated:** December 21, 2026
+**Revision:** 1.10
+**Updated:** December 22, 2026
 
 ---
 
@@ -704,6 +704,199 @@ The simulation should use levels of detail rather than continuously simulating e
 
 Broad environmental conditions, localized active behavior, and presentation-level effects can be managed at different levels of fidelity.
 
+## 7.6 Environmental history and reconstruction
+
+Environmental Instances must preserve sufficient historical information to support operational continuity and recovery, historical inspection, causal provenance, debugging and audit, instance lineage, and reconstruction of recorded authoritative state.
+
+The history model is intended to reconstruct recorded outcomes. It does not require deterministic replay or identical re-execution of historical simulation logic.
+
+### Independent instance histories and lineage
+
+Each Environmental Instance owns an independent chronological history.
+
+Branching establishes an explicit relationship between the new instance and its source. A branch records the source instance and the exact source-state coordinate from which it was created. Its initial state must be established from a complete snapshot or an equivalent recoverable representation.
+
+Subsequent changes belong to the branch's own history and must not mutate the source instance's history or state.
+
+Convergence creates a new Environmental Instance with its own history. Its provenance explicitly identifies both contributing instances and the reconciliation operation. The converged history is not simply a continuation of either source history.
+
+Restoration does not erase branches, convergence records, or historical identities. Historical lineage must remain inspectable independently of whether an instance is currently active.
+
+The exact lineage representation, state-copying semantics, and reconciliation algorithm remain implementation decisions.
+
+### Historical record categories and causal provenance
+
+Historical information must distinguish the following categories:
+
+- **External observations:** Information received from outside the simulation, including environmental observations.
+- **Simulation decisions:** Evaluations and decisions made by simulation processes, scheduling, probabilistic selection, or other authoritative mechanisms.
+- **Generated occurrences:** Discrete occurrences produced by simulation or authorized external triggers.
+- **Authoritative state changes:** Successfully applied changes to an Environmental Instance's authoritative state.
+- **Lifecycle operations:** Operations such as branching, convergence, restoration, and retirement.
+
+These categories may reference one another causally, but they are not interchangeable.
+
+For example, an external weather observation may influence a simulation process, which evaluates a decision, generates an occurrence, and applies an authoritative environmental transition. The observation, decision, occurrence, and resulting state change remain separately identifiable.
+
+This distinction preserves the separation between external context and simulated environmental state. An external observation does not automatically become an occurrence or overwrite authoritative simulated state.
+
+For external observations, the observation time must be preserved separately from the time the observation was received and the time it was processed. Missing or unavailable timestamps remain explicitly unknown rather than being inferred.
+
+Decision provenance must preserve material inputs and factors needed to explain an outcome, rather than every intermediate calculation. Relevant information may include:
+
+- The process, schedule, or occurrence pool involved.
+- Eligible candidates and environmental constraints affecting eligibility.
+- Relevant external observations and active influences.
+- The selection mechanism and applicable configuration version.
+- The selected candidate and resulting decision.
+- The relationship between the decision and any generated occurrence or applied effects.
+
+The history model must distinguish decision evaluation, decision acceptance, occurrence generation, and successful application of resulting effects. An accepted external trigger does not establish that an occurrence was generated, and occurrence generation does not establish that its effects were successfully applied.
+
+Rejected, deferred, and failed operations must remain distinguishable from successful environmental outcomes.
+
+### Authoritative outcome records and consistency
+
+A committed historical outcome record must preserve enough information to establish:
+
+1. **What changed:** The affected environmental state or domain concept.
+2. **Previous value:** The authoritative value before the change, where applicable.
+3. **Resulting value:** The authoritative value after the change.
+4. **When:** The simulated-time coordinate and relevant real-world timestamps.
+5. **Why:** References to the decision and causal provenance associated with the outcome.
+6. **Context:** Relevant Environment Definition and behavior-affecting configuration versions.
+7. **Identity:** The Environmental Instance and stable identity of the historical record.
+
+Complex transitions may require structured state-transition representations. Complete instance state need not be duplicated in every outcome record because snapshots provide complete reconstruction starting points.
+
+Authoritative state changes and their required historical outcome records must be persisted as one logically atomic operation. A committed environmental change must not exist without its corresponding historical outcome record. Conversely, a historical outcome must not claim that a change was committed when authoritative state does not reflect it.
+
+Snapshots must represent complete, consistent committed states. They must never capture a partially applied transition.
+
+Failed or rejected operations must not be represented as committed environmental outcomes. Attempts and failures may be recorded separately for operational audit.
+
+The exact transaction boundaries and persistence mechanisms remain implementation decisions.
+
+### Immutability, identity, ordering, and correction
+
+Committed historical records are immutable. They must not be silently edited or overwritten.
+
+Corrections, superseding information, and administrative interventions are represented by additional records that preserve explicit relationships to the original records. Historical inspection must be able to distinguish the original record, its correction or successor, and the intervention that produced the change.
+
+Historical records require stable unique identities. Simulated-time coordinates establish chronological position on an instance timeline. Explicit causal relationships establish why records are related.
+
+Chronological ordering and causal ordering are distinct concepts. Records sharing a simulated-time coordinate require deterministic ordering that does not depend on database insertion order or retrieval order.
+
+Exceptional redaction, if required, must be explicit and auditable rather than treated as ordinary record editing.
+
+The exact identifier format and ordering algorithm remain implementation decisions.
+
+### Configuration and definition version history
+
+An Environmental Instance retains its association with the specific Environment Definition version governing its behavior.
+
+Historical records preserve the relevant definition and behavior-affecting configuration versions used when an outcome was generated or applied. Configuration changes must be historically identifiable and must not retroactively alter historical records or reconstructed state.
+
+Complete configuration need not be duplicated into every historical record. Immutable configuration artifacts and version references may provide the required historical context.
+
+The exact versioning and artifact-storage strategy remains an implementation decision.
+
+### History for gradual environmental processes
+
+Gradual environmental processes must preserve meaningful historical transitions without recording every internal numerical update or time-step calculation.
+
+Each process determines which changes are historically meaningful according to its domain behavior. There is no universal threshold that applies to every environmental variable or process.
+
+Historical records preserve authoritative values and relevant causal context for recorded transitions or milestones. Snapshots preserve complete state at reconstruction checkpoints.
+
+For example, a temperature process need not create a historical record for every simulated minute. It may record significant transitions or milestones according to its own historical-significance policy.
+
+### Snapshot-assisted reconstruction
+
+Historical reconstruction uses a snapshot-assisted, recorded-outcome model.
+
+A reconstruction begins from a complete, consistent authoritative snapshot and applies the recorded authoritative outcomes required to reach the requested historical coordinate.
+
+Reconstruction applies recorded outcomes; it does not rerun the original simulation decisions, probabilistic evaluations, random selection, or historical simulation algorithms.
+
+Decision provenance explains why a recorded outcome occurred but is not reevaluated during reconstruction.
+
+Each reconstruction identifies the source snapshot and the historical records used. It must distinguish reconstructing recorded outcomes from re-executing simulation logic and must not depend on retaining old simulation code.
+
+Deterministic replay is not a foundational requirement.
+
+### Snapshot creation and retention
+
+Snapshot creation is an orchestration and persistence responsibility. It must not depend on renderer activity, display connections, or presentation update frequency.
+
+The snapshot strategy is hybrid:
+
+- **Periodic snapshots** limit reconstruction and recovery costs during normal operation.
+- **Lifecycle-triggered snapshots** preserve complete state around branching, convergence, and restoration.
+- **Operational checkpoints** may be created when recovery, consistency, or workload conditions justify them.
+
+Exact snapshot intervals, triggers, and thresholds remain implementation decisions.
+
+Retention distinguishes historical records from snapshots:
+
+- Meaningful committed outcomes, causal provenance, and instance lineage are retained according to historical requirements.
+- Redundant snapshots and supporting data may be pruned under an explicit retention policy.
+- Pruning must not compromise active-instance recovery.
+- Snapshot pruning must account for reconstruction dependencies. A required checkpoint must not be removed while retained history still relies on it.
+- Historical identity and lineage must outlive an instance's active simulation lifecycle. Retiring an instance must not erase its historical identity.
+
+Historical records and snapshots therefore have different retention requirements. A snapshot may become redundant, while a meaningful causal record may remain important indefinitely.
+
+Exact retention periods, storage quotas, archival policies, and automated cleanup remain implementation decisions.
+
+### Historical completeness and reconstruction guarantees
+
+Historical information must distinguish known, unknown, unavailable, incomplete, and pruned information.
+
+Missing timestamps remain unknown rather than being inferred. Unavailable provenance must be distinguishable from known provenance. Missing or pruned dependencies must be identifiable.
+
+A reconstruction must report its completeness and identify missing dependencies. It must never silently present incomplete information as authoritative.
+
+Two reconstruction coverage levels apply:
+
+**Guaranteed reconstruction**
+
+Within configured retention coverage, the required snapshots, records, and dependencies are retained and consistent. Reconstruction is expected to produce a complete authoritative state for the requested historical coordinate.
+
+A reconstruction failure within this coverage is an integrity or operational failure, not an ordinary retention limitation.
+
+**Best-effort reconstruction**
+
+Outside guaranteed coverage, reconstruction may proceed only after identifying available information, missing records, unavailable dependencies, and uncertainty.
+
+Best-effort reconstruction requires explicit user confirmation before proceeding. Its result must be marked partial and best-effort, and must never be represented as authoritative.
+
+User confirmation does not make incomplete information authoritative. A best-effort result is derived historical information and must not modify the original instance history.
+
+Historical uncertainty must remain visible. The system must not manufacture causal certainty from missing or incomplete records.
+
+### Historical query boundary
+
+Other systems may inspect historical information through read-oriented query interfaces.
+
+Expected query capabilities include:
+
+- Retrieving an instance's history over a simulated-time interval.
+- Inspecting occurrences and their decision and causal provenance.
+- Reconstructing state at a historical simulated-time coordinate.
+- Inspecting instance lineage and lifecycle relationships.
+- Looking up historical encounters or outcomes by stable identity.
+
+Historical consumers must not mutate committed records. Authoritative changes remain within simulation and lifecycle operations. Persistence remains the responsibility of orchestration and repository boundaries.
+
+The simulation core remains independent of persistence technology.
+
+### Implementation boundary
+
+This section establishes architectural requirements, not an implemented history subsystem.
+
+Database schemas and migrations, transaction implementation, record and provenance schemas, snapshot scheduling, retention automation, configuration artifact storage, reconstruction algorithms, historical query APIs, and lineage persistence remain future implementation work.
+
 ---
 
 # 8. Rendering and Presentation Technology
@@ -1114,6 +1307,7 @@ The production Sanctuary Coordination Layer protocol and topology, rendering eng
 - **DEC-026 — Simulated-Time Scheduling and Occurrence Generation:** Establishes simulated time as the authoritative scheduling domain, separates schedules from occurrences, defines evaluation ordering and missed-occurrence policy categories, and distinguishes probabilistic simulation from scheduling. See ADR-0004 for the complete decision.
 - **DEC-027 — Probabilistic Environmental Behavior and External Influence:** Establishes distinct autonomous, scheduled, externally triggered, and context-influenced behavior mechanisms; supports direct occurrence requests, probabilistic influence, context-sensitive occurrence pools, configurable influence lifecycles, and instance-owned simulation policy. See ADR-0005 for the complete decision.
 - **DEC-028 — Environmental Instance Branching and State Convergence:** Establishes explicit, confirmed branching for independent environmental state, preservation of source and branch lineage, and convergence into a new Environmental Instance without overwriting source histories. See ADR-0006 for the complete decision.
+- **DEC-029 — Environmental Simulation History and Reconstruction:** Establishes immutable historical outcomes, causal provenance, snapshot-assisted reconstruction, explicit completeness and retention guarantees, and the distinction between reconstructing recorded outcomes and deterministic replay. See ADR-0007 for the complete decision.
 
 ## Provisional directions
 
@@ -1263,3 +1457,17 @@ Updates include:
 - Added ADR-0005 and ADR-0006 as durable decision records.
 
 No probabilistic simulation, external stimulus ingestion, occurrence-pool selection, influence lifecycle, branching, convergence, restoration, or associated persistence implementation was introduced by this revision.
+
+## v1.10 — December 22, 2026
+
+Recorded the Iteration 5.10 architectural evaluation of Environmental Instance history and reconstruction.
+
+This revision establishes independent chronological histories and explicit lineage across branching and convergence; distinct historical categories for external observations, simulation decisions, generated occurrences, authoritative state changes, and lifecycle operations; and immutable authoritative outcome records with causal provenance and logical commit consistency.
+
+It defines stable historical identities, deterministic ordering for equal-time outcomes, configuration-version context, and process-aware recording of meaningful gradual environmental changes.
+
+It establishes hybrid periodic, lifecycle-triggered, and operational snapshot creation, with snapshot-assisted reconstruction of recorded outcomes rather than deterministic replay. It also defines historical completeness requirements, hybrid record and snapshot retention, and guaranteed versus best-effort reconstruction coverage.
+
+ADR-0007 records the complete decision. DEC-029 has been added to the architectural decision register.
+
+No history persistence, snapshotting, reconstruction, lineage, or historical query implementation was introduced by this revision.

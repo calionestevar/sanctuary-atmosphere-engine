@@ -267,9 +267,9 @@ The work remains local and uncommitted. This status does not imply that the impl
 
 ## 4. Active Milestone
 
-Milestone 5 is currently in progress. Iterations 5.1 through 5.7 have established and verified foundational simulated-time and environmental-process capabilities. Iterations 5.8 and 5.9 have established additional architectural decisions governing scheduling, probabilistic behavior, external influence, and Environmental Instance branching and convergence.
+Milestone 5 is currently in progress. Iterations 5.1 through 5.7 have established and verified foundational simulated-time and environmental-process capabilities. Iterations 5.8 through 5.10 have established additional architectural decisions governing scheduling, probabilistic behavior, external influence, Environmental Instance branching and convergence, and historical-state preservation and reconstruction.
 
-The remaining milestone work includes simulation history requirements, process coordination, workload and level-of-detail policies, and implementation of the approved simulation mechanisms.
+The remaining milestone work includes implementation of the approved simulation-history architecture, process coordination, workload and level-of-detail policies, and implementation of the approved simulation mechanisms.
 
 The following scope and acceptance criteria describe the milestone's broader intended outcome. Architectural decisions and documentation do not, by themselves, satisfy implementation or verification criteria.
 
@@ -286,6 +286,7 @@ The following scope and acceptance criteria describe the milestone's broader int
 - Expand time-stepped and event-driven simulation patterns.
 - Define simulation scheduling and advancement behavior.
 - Establish deterministic behavior where appropriate for testing and recovery.
+- Preserve meaningful environmental history and support reconstruction of recorded authoritative outcomes within defined retention coverage.
 - Introduce simulation workload and level-of-detail policies.
 - Improve the separation between external context, interpreted conditions, and simulated environmental state.
 - Define behavior for stale, delayed, unavailable, and overridden external context.

@@ -22,6 +22,7 @@
     "lastAdvancedAt",
     "environmentId",
     "instanceId",
+    "inspectable",
     "spatialization",
     "unassigning",
     "explorable",

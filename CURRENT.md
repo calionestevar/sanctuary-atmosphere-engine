@@ -12,66 +12,73 @@ Authoritative scope: `docs/IMPLEMENTATION_ROADMAP.md`
 
 ## Current iteration
 
-**Iteration 5.10 — Evaluate Environmental Simulation History Requirements**
+**Iteration 5.11 — Evaluate Simulation Workload and Level-of-Detail Policies**
 
-**Status:** Architectural evaluation completed; documentation prepared for review
+**Status:** Architectural evaluation and documentation review completed; quality gates passed
 
 ### Objective
 
-Establish the architectural direction for preserving, inspecting, and reconstructing historical Environmental Instance state, including authoritative outcomes, provenance, snapshots, lineage, consistency, uncertainty, and retention.
-
-The approved model preserves sufficient historical information to inspect and reconstruct recorded outcomes. It does not guarantee deterministic re-execution of simulation logic.
+Establish the architectural direction for allocating computational resources across Environmental Instances and simulation processes, adapting simulation fidelity according to environmental relevance and demand, and preserving authoritative simulation correctness under changing workload and capacity conditions.
 
 ### Architectural context
 
-Environmental Instances own authoritative environmental state and independent simulated clocks. The architecture includes time-stepped processes, discrete occurrences, simulated-time scheduling, probabilistic behavior, external stimuli and observations, and explicit instance branching and convergence.
+Environmental Instances own authoritative environmental state and independent simulated clocks. Simulation remains independent of presentation clients and rendering activity.
 
-Historical information must support operational continuity and recovery, historical inspection, lineage, causal provenance, debugging and audit, and reconstruction of recorded past state. These needs do not require identical re-execution of historical simulation logic.
+The architecture includes time-stepped processes, discrete occurrences, simulated-time scheduling, probabilistic behavior, external stimuli, process dependencies, historical outcome preservation, and explicit instance branching and convergence.
+
+Workload management must coordinate these capabilities without changing the meaning of authoritative simulated time, weakening process correctness, or silently discarding meaningful environmental outcomes.
 
 ### Decisions established
 
-- Each Environmental Instance owns an independent chronological history.
-- A branch records its source instance and exact source-state coordinate, and begins from a complete snapshot or equivalent recoverable representation.
-- Branch changes belong to the branch history and do not mutate the source.
-- Convergence creates a new instance and history, with explicit provenance links to both contributing histories.
-- Authoritative state changes and their required historical outcome records are persisted as one logically atomic operation.
-- Committed historical records are immutable. Corrections and administrative interventions are appended and linked to the records they correct or supersede.
-- Reconstruction starts from a complete, consistent snapshot and applies recorded authoritative outcomes. It does not rerun historical decisions or algorithms.
-- Deterministic replay is not a foundational requirement.
-- Historical categories distinguish external observations, simulation decisions, generated occurrences, authoritative state changes, and lifecycle operations.
-- Decision provenance preserves material inputs and factors and distinguishes evaluation, acceptance, occurrence generation, and successful effect application.
-- Outcome records preserve what changed, previous and resulting values where applicable, simulated and relevant real timestamps, causal provenance, configuration context, and instance identity.
-- History uses stable record identities, simulated-time coordinates, explicit causal relationships, and deterministic ordering for equal-time outcomes.
-- Gradual processes record meaningful transitions or milestones rather than every internal numerical or time-step update.
-- Snapshots represent complete, consistent committed states. A hybrid strategy uses periodic, lifecycle-triggered, and operationally justified checkpoints.
-- Retention preserves meaningful outcomes, lineage, active-instance recovery, and reconstruction dependencies while allowing redundant snapshots to be pruned under policy.
-- Reconstruction reports completeness and missing dependencies. Guaranteed reconstruction applies within configured retention coverage.
-- Reconstruction outside guaranteed coverage is explicitly best-effort, partial, non-authoritative, and requires user confirmation. Confirmation does not make incomplete information authoritative.
-- Unknown, unavailable, incomplete, and pruned information remain distinguishable. Missing facts are never inferred or silently presented as authoritative.
-- Historical consumers use read-oriented query interfaces. Authoritative writes remain within simulation and lifecycle operations, with persistence handled by orchestration and repositories.
+- Simulation workload and presentation rendering are independent responsibilities. Display activity alone does not determine authoritative simulation priority or fidelity.
+- Simulation fidelity is adaptive at the process/workload level and may independently adjust evaluation frequency, model complexity, and spatial granularity.
+- Fidelity transitions preserve continuity and meaningful authoritative outcomes. Process semantics determine which approximations and deferrals are safe.
+- Computational demand, environmental priority, and processing progress are distinct measurements.
+- Workload allocation is hierarchical: global, Environmental Instance, and process/work-item levels.
+- Capacity is dynamically shared with bounded instance commitments and logical reserved, flexible, and emergency budgets.
+- Operating conditions distinguish normal, constrained, and overloaded operation. Overload is explicit and observable.
+- Admission control is separate from runtime workload management and uses predictive estimates and provisional resource reservations.
+- Responsiveness is adaptive across immediate/correctness-sensitive, urgent/time-sensitive, adaptive/relevance-driven, and background/refinement classes.
+- Process semantics establish hard temporal constraints, maximum acceptable delays, and permitted approximation behavior.
+- Scheduling uses deterministic tie-breaking, consequence-aware escalation, bounded priority aging, and dynamic weighted fairness across eligible instances.
+- Logical minimum-service opportunities protect eligible lower-priority instances without permanently reserving unused capacity.
+- Compatible work may be batched opportunistically and large work may be subdivided when process semantics permit.
+- Independent work units retain independent failure boundaries and atomic authoritative commit boundaries, including required historical outcome records.
+- Cancellation, supersession, and backpressure are governed by process semantics.
+- Backpressure operates globally, per instance, and per process, with bounded dependency-aware propagation.
+- Backlog states distinguish ready, dependency-blocked, deferred, and recovery-required work. Backlog pressure is multidimensional and consequence-aware.
+- Cross-process consistency supports strict synchronization, bounded staleness, eventual convergence, and deferred execution according to consumer requirements.
+- Recovery distinguishes mandatory authoritative continuity from optional fidelity restoration.
+- Workload health and allocation decisions are observable and explainable globally, per instance, and per process.
+- Workload policies are versioned and apply prospectively. Existing instances retain their assigned policy version until an explicit controlled transition.
+- Equivalent authoritative conditions and meaningful inputs should produce equivalent authoritative outcomes where process semantics permit order-independent execution.
+- Performance regression testing and dedicated capacity/scalability testing inform ongoing implementation and architectural decisions.
 
 ### Explicit non-goals
 
-- Deterministic replay or re-execution of historical simulation logic.
-- History, snapshot, lineage, or provenance persistence implementation.
-- Database schema changes, migrations, or transaction implementation.
-- Exact snapshot intervals, retention periods, quotas, or archival automation.
-- Exact history-record, provenance, transition, and lineage schemas.
-- Reconstruction algorithms and query API implementation.
-- Environment Definition artifact/version storage strategy.
-- Branch/convergence reconciliation and state-copying implementation.
-- Renderer or presentation integration.
+- Workload manager, scheduler, process-manager, or fidelity-controller implementation.
+- Exact process registration, execution, and lifecycle contracts.
+- Exact fidelity thresholds, evaluation intervals, scheduling algorithms, numerical priority weights, and resource-budget values.
+- Admission prediction and provisional reservation implementation.
+- Queue, batch, subdivision, and transaction implementation.
+- Backpressure propagation implementation.
+- Workload telemetry and operational interfaces.
+- Performance benchmark suites, hardware targets, and numerical acceptance thresholds.
+- Administrator/parent profiles, authentication, authorization, PIN protection, and user-facing operational permissions.
+- Changes to product requirement statuses.
 
 ### Definition of done
 
-- ADR-0007 records the approved historical-state and reconstruction architecture.
-- The Technical Reference describes history categories, outcome records, provenance, snapshots, reconstruction, uncertainty, and retention.
-- Historical reconstruction is clearly distinguished from deterministic replay.
-- History and snapshots preserve the established instance branching and convergence model.
-- Transactional consistency and immutable committed records are explicit architectural requirements.
-- Product requirement statuses remain accurate and do not imply unimplemented capabilities.
-- Project task and progress records reflect the evaluation and deferred implementation work.
+- ADR-0008 records the approved simulation workload and adaptive fidelity architecture.
+- Technical Reference §7.5 describes the approved workload, fidelity, scheduling, resource, dependency, recovery, and performance-validation policies.
+- Technical Reference decision register includes DEC-030.
+- The implementation roadmap records the future administrator/parent authorization work without expanding Iteration 5.11 scope.
+- The Task Board records Iteration 5.11 as evaluated and preserves simulation-history implementation as the next task.
+- Progress records the evaluation and its deferred implementation work.
+- SIM-012 remains Planned because this iteration evaluates architecture rather than implementing or verifying workload management.
 
 ### Working rule
 
-This iteration establishes architectural direction only. Do not introduce history persistence, snapshotting, reconstruction, lineage, or query implementation while recording these decisions.
+This iteration establishes architectural direction only. Do not introduce a workload manager, scheduler, process framework, fidelity controller, admission system, telemetry implementation, or performance benchmark infrastructure while recording these decisions.
+
+Simulation-history implementation remains a separate task and must not be folded into Iteration 5.11.

@@ -2,11 +2,11 @@
 
 **Document:** Implementation Roadmap
 
-**Version:** 0.2
+**Version:** 0.3
 
-**Status:** Initial baseline
+**Status:** Active planning baseline
 
-**Last Updated:** December 8, 2026
+**Last Updated:** December 24, 2026
 
 ---
 
@@ -267,11 +267,11 @@ The work remains local and uncommitted. This status does not imply that the impl
 
 ## 4. Active Milestone
 
-Milestone 5 is currently in progress. Iterations 5.1 through 5.7 have established and verified foundational simulated-time and environmental-process capabilities. Iterations 5.8 through 5.10 have established additional architectural decisions governing scheduling, probabilistic behavior, external influence, Environmental Instance branching and convergence, and historical-state preservation and reconstruction.
+Milestone 5 is currently in progress. Iterations 5.1 through 5.7 have established and verified foundational simulated-time and environmental-process capabilities. Iterations 5.8 through 5.11 have established additional architectural decisions governing simulated-time scheduling, probabilistic behavior, external influence, Environmental Instance branching and convergence, historical-state preservation and reconstruction, and simulation workload management and adaptive level of detail.
 
-The remaining milestone work includes implementation of the approved simulation-history architecture, process coordination, workload and level-of-detail policies, and implementation of the approved simulation mechanisms.
+The remaining milestone work includes implementation of the approved simulation-history architecture, simulation process coordination, workload management and adaptive fidelity, and the approved simulation mechanisms.
 
-The following scope and acceptance criteria describe the milestone's broader intended outcome. Architectural decisions and documentation do not, by themselves, satisfy implementation or verification criteria.
+Architectural decisions and documentation do not, by themselves, satisfy implementation or verification criteria.
 
 ### Milestone 5 — Environmental Simulation and Clock Refinement
 
@@ -611,6 +611,13 @@ The following concerns apply across milestones rather than belonging to a single
 - Privacy boundaries for household, audio, and video information.
 - Auditability of state-changing operations.
 - Safe handling of unavailable integrations.
+- Define household administrator and parent profiles and their authority boundaries.
+- Define authorization for operational inspection and state-changing administrative controls.
+- Evaluate additional authorization for sensitive operations, including password/PIN confirmation and reauthentication.
+- Define temporary administrative overrides, including scope, reason, duration, expiration, and audit records.
+- Preserve protected simulation, persistence, and security invariants regardless of user role.
+
+The administrator/parent profile, authentication, authorization, and protected operational-control design is future Family & Household Portal and cross-system work. It is not part of Iteration 5.11 or a prerequisite for the simulation workload architecture.
 
 **Relevant requirements:** `SEC-001` through `SEC-010`.
 
@@ -669,7 +676,7 @@ Examples include:
 - Final renderer selection.
 - Sanctuary Coordination Layer transport and topology.
 - Detailed synchronization semantics.
-- Advanced simulation scheduling and workload policies.
+- Implementation-level workload scheduling algorithms, process-specific fidelity parameters, operational thresholds, and hardware capacity targets following ADR-0008.
 - Music Assistant integration design.
 - Audio rendering and spatialization approach.
 - Lighting capability abstraction and hardware support.
@@ -697,12 +704,16 @@ Milestone 5 — Environmental Simulation and Clock Refinement — is in progress
 
 Completed implementation iterations have established canonical simulated time, deterministic temperature and wind evolution, a reusable environmental relaxation helper, and absolute simulated-time and event occurrence contracts.
 
+Architectural evaluations have established the direction for simulated-time scheduling, probabilistic behavior, external influence, Environmental Instance branching and convergence, historical-state preservation and reconstruction, and simulation workload management and adaptive level of detail.
+
 The current delivery sequence is:
 
-1. Review the remaining Milestone 5 requirements and determine the next focused implementation iteration.
-2. Continue expanding deterministic environmental simulation and its supporting contracts.
-3. Evaluate scheduling, event behavior, simulation history, and workload policies within their documented scope.
+1. Implement simulation history records, snapshots, and historical reconstruction according to ADR-0007.
+2. Continue expanding deterministic environmental simulation and its supporting process contracts.
+3. Implement simulation workload management and adaptive fidelity according to ADR-0008 when its implementation dependencies and scope are ready.
 4. Preserve the separation between environmental simulation, instance lifecycle, zone assignment, experience orchestration, and presentation coordination.
+
+Performance regression testing and capacity evaluation are continuous engineering responsibilities. They should inform implementation and architectural tuning rather than being postponed until the end of the milestone.
 
 Milestone 6 and subsequent milestones remain planned. They should not become active until their dependencies and implementation scope are appropriately established.
 

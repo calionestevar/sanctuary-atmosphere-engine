@@ -443,7 +443,7 @@ No production-code changes, persistence implementation, database migrations, or 
 
 ## Milestone 5 — Iteration 5.11: Simulation Workload and Adaptive Level-of-Detail Evaluation
 
-**Status:** Architectural evaluation completed; documentation prepared for review.
+**Status:** Architectural evaluation and documentation review completed; quality gates passed.
 
 ### Architectural evaluation
 

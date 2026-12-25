@@ -441,6 +441,67 @@ No production-code changes, persistence implementation, database migrations, or 
 
 **Delivery status:** Architectural decisions documented and reviewed. Implementation and verification remain future work.
 
+## Milestone 5 — Iteration 5.11: Simulation Workload and Adaptive Level-of-Detail Evaluation
+
+**Status:** Architectural evaluation completed; documentation prepared for review.
+
+### Architectural evaluation
+
+Evaluated hierarchical simulation workload allocation, adaptive process-level fidelity, responsiveness, scheduling, fairness, resource budgets, admission control, batching, subdivision, failure containment, backlog management, backpressure, cross-process consistency, overload behavior, recovery, observability, policy evolution, determinism, and performance validation.
+
+### Decisions established
+
+- Simulation workload and presentation rendering remain independent. Presentation activity alone does not determine authoritative simulation priority or fidelity.
+- Fidelity is adaptive at the process/workload level and independently adjusts evaluation frequency, model complexity, and spatial granularity.
+- Fidelity changes preserve authoritative continuity and meaningful outcomes. Approximation permissions are determined by process semantics.
+- Workload allocation is hierarchical and dynamically shared across global, instance, and process levels.
+- Computational demand, environmental priority, and processing progress remain distinct measurements.
+- Logical reserved, flexible, and emergency capacity budgets operate within bounded resource commitments.
+- Normal, constrained, and overloaded operating conditions have explicit meanings and observable behavior.
+- Admission control is separate from runtime workload management and uses predictive estimates and provisional reservations.
+- Responsiveness is adaptive across correctness-sensitive, time-sensitive, relevance-driven, and background work.
+- Hard temporal constraints, maximum acceptable delays, and relative priority are distinct scheduling mechanisms.
+- Scheduling uses deterministic tie-breaking, consequence-aware escalation, bounded priority aging, and dynamic weighted fairness.
+- Eligible instances receive logical minimum-service opportunities without permanently reserved capacity.
+- Compatible work may be batched opportunistically and large work subdivided where process semantics permit.
+- Independent work units have separate failure and atomic authoritative commit boundaries, including required historical outcome records.
+- Cancellation, supersession, and backpressure follow process semantics.
+- Backpressure operates globally, per instance, and per process, with bounded dependency-aware propagation.
+- Backlogs distinguish ready, dependency-blocked, deferred, and recovery-required work. Limits and escalation are multidimensional and consequence-aware.
+- Cross-process consistency supports strict synchronization, bounded staleness, eventual convergence, and deferred execution.
+- Overload response protects mandatory authoritative work and makes unmet guarantees explicit. Recovery is staged and interruptible.
+- Workload observability and explainable allocation decisions are required at global, instance, and process levels.
+- Workload policies are versioned and apply prospectively through explicit controlled transitions.
+- Authoritative outcomes should remain equivalent across incidental scheduling and batching order where process semantics permit order-independent execution.
+- Performance regression testing and dedicated capacity/scalability testing are continuous inputs to implementation and architectural decisions.
+
+### Documentation
+
+- Added ADR-0008, Simulation Workload and Adaptive Level of Detail.
+- Expanded Technical Reference §7.5 with workload allocation, adaptive fidelity, scheduling, resource management, consistency, recovery, observability, and performance-validation architecture.
+- Added DEC-030 to the Technical Reference decision register.
+- Updated the Technical Reference revision history to v1.11.
+- Updated the implementation roadmap to record the completed evaluation and future administrator/parent access-control work.
+- Updated CURRENT.md and TASK_BOARD.md to reflect Iteration 5.11 and its deferred implementation work.
+
+### Product requirement status
+
+SIM-012 remains Planned. This architectural evaluation does not implement or verify simulation workload management or adaptive fidelity.
+
+No production-code changes, workload-management implementation, benchmark infrastructure, or simulation workload tests are part of this iteration.
+
+### Explicitly deferred
+
+- Workload manager, scheduler, and fidelity-controller implementation.
+- Process-specific fidelity policies and numerical thresholds.
+- Scheduling algorithms, priority weights, and timing guarantees.
+- Admission, resource reservation, batching, subdivision, and backpressure implementation.
+- Workload telemetry and operational interfaces.
+- Performance benchmark suites, hardware targets, and capacity thresholds.
+- Administrator/parent profiles, authentication, authorization, and protected operational controls.
+
+**Delivery status:** Architectural decisions documented and reviewed; documentation quality gates passed. Iteration 5.11 is complete. Implementation and verification remain future work.
+
 ---
 
 ## Progress-recording rules

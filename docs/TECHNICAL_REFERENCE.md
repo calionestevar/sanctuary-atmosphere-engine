@@ -1,11 +1,11 @@
 # The Sanctuary — Atmosphere & Immersion Engine
 
-## Technical Reference v1.10
+## Technical Reference v1.11
 
 **Document purpose:** Living architectural reference for the technical systems, software, programming, integrations, automation, and environmental simulation capabilities of The Sanctuary.
 
-**Revision:** 1.10
-**Updated:** December 22, 2026
+**Revision:** 1.11
+**Updated:** December 24, 2026
 
 ---
 
@@ -686,9 +686,15 @@ The implementation calculates progression from timestamps rather than relying on
 
 An intentionally paused instance remains paused during offline periods. Active instances continue their simulated progression across downtime according to their persisted clock configuration.
 
-## 7.5 Simulation subsystems
+## 7.5 Simulation Workload and Adaptive Level of Detail
 
-Potential independent subsystems:
+**Established architectural decision — ADR-0008:** The simulation architecture defines hierarchical, dynamically allocated workload management and adaptive process-level fidelity.
+
+The workload-management architecture defines how computational resources are allocated across active Environmental Instances and their simulation processes. Simulation workload management remains independent of rendering and presentation quality. Display activity alone does not determine authoritative simulation priority or fidelity.
+
+### Simulation subsystems
+
+Potential independent simulation subsystems include:
 
 | Subsystem            | Responsibility                                          |
 | -------------------- | ------------------------------------------------------- |
@@ -700,9 +706,102 @@ Potential independent subsystems:
 | World state          | Persistent conditions and history                       |
 | External context     | Local weather, sunrise/sunset, forecasts, other data    |
 
-The simulation should use levels of detail rather than continuously simulating every object.
+These subsystems do not require permanent, uniform simulation fidelity. Individual processes may receive different levels of computational detail according to their semantics, relevance, activity, and resource requirements.
 
-Broad environmental conditions, localized active behavior, and presentation-level effects can be managed at different levels of fidelity.
+### Adaptive process-level fidelity
+
+Fidelity is managed at the process or workload level rather than assigned permanently to an entire Environmental Instance or subsystem.
+
+The system may adjust three independent dimensions:
+
+- **Evaluation frequency:** How often a process evaluates or advances.
+- **Model complexity:** The computational complexity and detail of its model.
+- **Spatial granularity:** The resolution at which it represents environmental state.
+
+These dimensions may change independently. A process may retain a detailed model while evaluating it less frequently, or use a broader spatial representation while maintaining a frequent evaluation cadence.
+
+Increasing fidelity refines existing authoritative state rather than restarting the process. Reducing fidelity consolidates or approximates state without silently discarding meaningful outcomes, consequences, or required historical information.
+
+Process semantics determine which approximations and deferrals are safe. Computational expense or low scheduling priority alone does not establish permission to approximate.
+
+Presentation-level effects are not a simulation fidelity level. Rendering quality, frame rate, and visible detail remain presentation responsibilities.
+
+### Workload allocation and resource management
+
+Workload allocation follows a hierarchy:
+
+1. Global capacity coordination and admission.
+2. Environmental Instance resource allocation and process organization.
+3. Individual process and work-item scheduling.
+
+Capacity is dynamically shared rather than divided into fixed per-instance quotas. Allocation considers environmental relevance, process activity, temporal urgency, accumulated delay, dependency impact, approximation error, recovery obligations, computational demand, and safe execution efficiency.
+
+Computational cost, environmental priority, and processing progress are distinct measurements. Cost informs allocation but does not automatically reduce environmental importance.
+
+The global manager enforces bounded resource commitments and coordinates allocation. Instance-level managers organize process work within those limits.
+
+Logical capacity budgets distinguish reserved, flexible, and emergency work. Unused reserved capacity may be reclaimed for useful work when safe. Emergency capacity is limited to eligible critical transitions and recovery obligations.
+
+The system recognizes normal, constrained, and overloaded operating conditions. Constrained operation may use permitted fidelity reductions, prioritization, batching, generation control, and safe deferral. Overload is an explicit operational condition in which permitted adaptations cannot maintain required behavior or guarantees.
+
+Authoritative continuity, correctness-sensitive work, and mandatory obligations must not be silently discarded or weakened to accommodate resource pressure.
+
+### Scheduling responsiveness and backlog management
+
+Scheduling responsiveness is adaptive and consequence-aware. Work types define stable semantic timing and correctness constraints, while current environmental conditions determine the appropriate responsiveness class:
+
+- Immediate / correctness-sensitive.
+- Urgent / time-sensitive.
+- Adaptive / relevance-driven.
+- Background / refinement.
+
+Hard temporal constraints and maximum acceptable delays are defined by process semantics. Other work is governed by relative priority and adaptive escalation. Scheduling tie-breaking is deterministic, and bounded priority aging operates within equal-precedence groups.
+
+Outstanding work is distinguished as ready, dependency-blocked, deferred, or recovery-required. Backlog pressure accounts for computational demand, resource consumption, age, dependencies, persistence and recovery obligations, and expected incoming work rather than queue length alone.
+
+The scheduler uses consequence-aware escalation and dynamic weighted fairness across eligible instances. Logical minimum-service opportunities protect eligible lower-priority work without permanently reserving unused capacity.
+
+### Batching, dependencies, and failure containment
+
+Compatible work may be grouped into opportunistic batches, and large workloads may be subdivided when process semantics permit independent progress.
+
+Batching must not delay urgent work or compromise instance isolation, causal ordering, synchronization, or independent failure boundaries. A failure should affect only the work requests within its actual failure scope.
+
+Each independently completed work unit has its own atomic authoritative commit boundary, including required historical outcome records. Successful work remains committed when unrelated batch members fail. Failed commits must not publish partially persisted authoritative state or incomplete history.
+
+Process dependencies distinguish prerequisites, synchronization requirements, and informational relationships. Consuming processes define acceptable information staleness.
+
+Cross-process consistency uses strict synchronization, bounded staleness, eventual convergence, or deferred execution according to process semantics.
+
+Cancellation, supersession, and backpressure are also process-semantic. Mandatory authoritative obligations cannot be silently suppressed. Backpressure operates globally, per instance, and per process, with bounded dependency-aware propagation.
+
+### Policy configuration and determinism
+
+Workload policies use versioned configurations. New instances inherit global defaults, while existing instances retain their assigned policy version until an explicit controlled transition occurs.
+
+Policy changes apply prospectively and do not retroactively alter historical outcomes or their meaning.
+
+Equivalent authoritative initial state, meaningful inputs, policy versions, and simulated-time progression should produce equivalent authoritative outcomes wherever process semantics permit order-independent execution. Incidental batching, parallelism, or scheduling order must not change authoritative meaning when required causal and synchronization boundaries are preserved.
+
+Identical intermediate calculations, hardware execution paths, and internal scheduling sequences are not required.
+
+### Observability and performance validation
+
+Workload health is observable globally, per Environmental Instance, and per process or work item. Significant degradation, missed guarantees, persistent backlogs, emergency-capacity use, and recovery conditions must be visible.
+
+Scheduling and allocation decisions must be explainable, including why work was prioritized, deferred, approximated, batched, cancelled, superseded, or rejected.
+
+Performance validation is continuous. Smaller repeatable benchmarks detect regressions during development, while dedicated capacity and scalability tests evaluate hardware constraints, bottlenecks, workload distributions, overload behavior, and recovery at architectural milestones.
+
+Performance measurements inform resource budgets, admission control, workload allocation, fidelity policy, and infrastructure decisions. Hardware limitations must produce observable constrained or overloaded operation rather than silent changes to authoritative simulation semantics.
+
+### Implementation boundary
+
+ADR-0008 establishes workload-management architecture, not an implemented workload manager or fidelity controller.
+
+Scheduling algorithms, numerical priorities, resource-budget values, process-specific fidelity thresholds, telemetry, benchmark suites, hardware targets, and operational tuning remain implementation and measurement work.
+
+SIM-012 remains Planned until its implementation and applicable verification are completed.
 
 ## 7.6 Environmental history and reconstruction
 
@@ -1214,12 +1313,11 @@ The production Sanctuary Coordination Layer protocol and topology, rendering eng
 ## Simulation
 
 - How should time-stepped and event-driven simulation processes coordinate their advancement and state dependencies?
-- What simulation frequencies and evaluation intervals are appropriate for different environmental systems?
 - How should ecological, wildlife, weather, and environmental-event processes coordinate their evolving state and dependencies?
 - What persistence, schema-versioning, and migration strategies should support evolving environmental state and simulation contracts?
 - What backup, historical retention, and recovery capabilities will be required for Environmental Instances, including their branching and convergence lineage?
-- How should simulation workload and level-of-detail policies allocate resources across instances, processes, and environmental phenomena?
-- What simulation fidelity is appropriate for different environmental systems and hardware capabilities?
+- What process-specific fidelity parameters, evaluation frequencies, approximation thresholds, and workload scheduling algorithms should be selected during implementation?
+- What hardware capacity targets, performance budgets, and workload limits are appropriate for the intended deployment environments?
 
 ### Probabilistic behavior and external influence
 
@@ -1308,6 +1406,7 @@ The production Sanctuary Coordination Layer protocol and topology, rendering eng
 - **DEC-027 — Probabilistic Environmental Behavior and External Influence:** Establishes distinct autonomous, scheduled, externally triggered, and context-influenced behavior mechanisms; supports direct occurrence requests, probabilistic influence, context-sensitive occurrence pools, configurable influence lifecycles, and instance-owned simulation policy. See ADR-0005 for the complete decision.
 - **DEC-028 — Environmental Instance Branching and State Convergence:** Establishes explicit, confirmed branching for independent environmental state, preservation of source and branch lineage, and convergence into a new Environmental Instance without overwriting source histories. See ADR-0006 for the complete decision.
 - **DEC-029 — Environmental Simulation History and Reconstruction:** Establishes immutable historical outcomes, causal provenance, snapshot-assisted reconstruction, explicit completeness and retention guarantees, and the distinction between reconstructing recorded outcomes and deterministic replay. See ADR-0007 for the complete decision.
+- **DEC-030 — Simulation Workload and Adaptive Level of Detail:** Establishes hierarchical dynamic workload allocation, adaptive process-level fidelity, consequence-aware scheduling, bounded resource commitments, admission control, batching and subdivision, independent failure and commit boundaries, backlog and backpressure management, cross-process consistency, observable overload and recovery, versioned workload policies, authoritative determinism, and performance validation. See ADR-0008 for the complete decision.
 
 ## Provisional directions
 
@@ -1332,7 +1431,7 @@ The production Sanctuary Coordination Layer protocol and topology, rendering eng
 - Asset interchange standard.
 - Hardware deployment topology.
 - Rendering host allocation strategy.
-- Exact simulation fidelity and update frequencies.
+- Exact process-specific fidelity parameters, evaluation frequencies, approximation thresholds, scheduling algorithms, and hardware capacity targets.
 
 ---
 
@@ -1471,3 +1570,19 @@ It establishes hybrid periodic, lifecycle-triggered, and operational snapshot cr
 ADR-0007 records the complete decision. DEC-029 has been added to the architectural decision register.
 
 No history persistence, snapshotting, reconstruction, lineage, or historical query implementation was introduced by this revision.
+
+## v1.11 — December 24, 2026
+
+Recorded the Iteration 5.11 architectural evaluation of simulation workload management and adaptive level of detail.
+
+This revision establishes hierarchical dynamic allocation across global, instance, and process levels; adaptive process-level fidelity across evaluation frequency, model complexity, and spatial granularity; and the separation of simulation workload from presentation quality.
+
+It defines responsiveness classes, process-semantic timing constraints, deterministic tie-breaking, bounded priority aging, dynamic weighted fairness, logical service guarantees, capacity budgets, admission control, and explicit normal, constrained, and overloaded operating conditions.
+
+It establishes opportunistic batching and workload subdivision with independent failure containment and atomic authoritative commit boundaries; process-semantic cancellation and supersession; hierarchical backpressure; multidimensional backlog management; and explicit cross-process consistency modes.
+
+It also establishes observable workload decisions, prospective versioned policy transitions, reproducible authoritative outcomes, and continuous performance regression and capacity testing.
+
+ADR-0008 records the complete decision. DEC-030 has been added to the architectural decision register.
+
+No workload manager, scheduler, fidelity controller, admission system, telemetry, performance benchmark suite, or other simulation workload implementation was introduced by this revision. SIM-012 remains Planned.

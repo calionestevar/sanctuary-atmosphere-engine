@@ -29,7 +29,11 @@
     "Nanite",
     "HDRP",
     "Omniverse",
-    "lifecycles"
+    "lifecycles",
+    "backpressure",
+    "interruptible",
+    "supersedable",
+    "reauthentication"
   ],
   "ignorePaths": [
     "**/node_modules/**",

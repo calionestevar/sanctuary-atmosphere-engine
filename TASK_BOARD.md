@@ -7,7 +7,6 @@ The implementation roadmap and technical reference remain authoritative for arch
 ## Next
 
 - [ ] [SIM] Implement simulation history records, snapshots, and historical reconstruction according to ADR-0007.
-- [ ] [SIM] Evaluate simulation workload and level-of-detail policies.
 
 ## Later / Backlog
 
@@ -15,6 +14,7 @@ The implementation roadmap and technical reference remain authoritative for arch
 - [ ] [SIM] Define simulation advancement and scheduling responsibilities.
 - [ ] [SIM] Define behavior for stale, delayed, unavailable, and overridden external context.
 - [ ] [SIM] Implement one-time simulated-time scheduling as an initial proof of concept, including recurrence-compatible contracts.
+- [ ] [SIM] Implement simulation workload management and adaptive fidelity according to ADR-0008.
 - [ ] [SIM] Evaluate recurring schedules when recurrence is approved.
 - [ ] [SIM] Implement recurring schedules when recurrence is approved.
 - [ ] [SIM] Evaluate and implement behavior-specific missed-occurrence handling.
@@ -45,6 +45,7 @@ The implementation roadmap and technical reference remain authoritative for arch
 - [x] [DOCS] Iteration 5.8 — Evaluate simulated-time scheduling, recurrence compatibility, occurrence ordering, missed-occurrence policies, and the separation of probabilistic simulation.
 - [x] [DOCS] Iteration 5.9 — Evaluate probabilistic environmental behavior, external influence, context-sensitive occurrence selection, and Environmental Instance branching and convergence.
 - [x] [DOCS] Iteration 5.10 — Evaluate environmental simulation history, recorded-outcome reconstruction, provenance, snapshots, consistency, uncertainty, and retention.
+- [x] [DOCS] Iteration 5.11 — Evaluate simulation workload and adaptive level-of-detail policies.
 
 ## Board conventions
 

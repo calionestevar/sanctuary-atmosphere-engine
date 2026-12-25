@@ -708,10 +708,14 @@ Architectural evaluations have established the direction for simulated-time sche
 
 The current delivery sequence is:
 
-1. Implement simulation history records, snapshots, and historical reconstruction according to ADR-0007.
-2. Continue expanding deterministic environmental simulation and its supporting process contracts.
-3. Implement simulation workload management and adaptive fidelity according to ADR-0008 when its implementation dependencies and scope are ready.
-4. Preserve the separation between environmental simulation, instance lifecycle, zone assignment, experience orchestration, and presentation coordination.
+1. **Establish foundational simulation history persistence.** Implement immutable historical-record and snapshot contracts, stable record identity and deterministic ordering, versioned SQLite persistence, and atomic persistence of authoritative changes with their required history records according to ADR-0007.
+2. **Implement historical queries and reconstruction.** Add the read-oriented historical query boundary and snapshot-assisted reconstruction, including explicit completeness guarantees within retention coverage and defined behavior outside that coverage.
+3. **Implement Environmental Instance branching and convergence according to ADR-0006.** This work depends on the completed and verified simulation-history foundation and reconstruction capabilities. Preserve source instances and histories, establish independent branch state and simulated clocks, create converged results as new instances, and retain explicit lineage to contributing histories. Restoration must not erase or rewrite historical lineage.
+4. Continue expanding deterministic environmental simulation and its supporting process contracts.
+5. Implement simulation workload management and adaptive fidelity according to ADR-0008 when its implementation dependencies and scope are ready.
+6. Preserve the separation between environmental simulation, instance lifecycle, zone assignment, experience orchestration, and presentation coordination.
+
+The history foundation and reconstruction work must be established before branching and convergence implementation begins. Branching and convergence remain a distinct planned implementation task; they are not part of the initial history-persistence foundation.
 
 Performance regression testing and capacity evaluation are continuous engineering responsibilities. They should inform implementation and architectural tuning rather than being postponed until the end of the milestone.
 

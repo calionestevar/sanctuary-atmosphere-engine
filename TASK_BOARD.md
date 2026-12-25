@@ -6,10 +6,12 @@ The implementation roadmap and technical reference remain authoritative for arch
 
 ## Next
 
-- [ ] [SIM] Implement simulation history records, snapshots, and historical reconstruction according to ADR-0007.
+- [ ] [SIM] Implement the simulation-history foundation: immutable historical-record and snapshot contracts, stable identity and deterministic ordering, SQLite persistence, and atomic persistence of authoritative changes with required history records according to ADR-0007.
 
 ## Later / Backlog
 
+- [ ] [SIM] Implement historical queries and snapshot-assisted reconstruction according to ADR-0007, including retention-aware completeness guarantees.
+- [ ] [SIM] Implement Environmental Instance branching and convergence according to ADR-0006, after the ADR-0007 history foundation and reconstruction capabilities are implemented and verified. Preserve source instances and histories, establish independent branch histories and simulated clocks, create converged results as new instances, and retain lineage to contributing histories.
 - [ ] [SIM] Define how time-stepped and event-driven processes coexist.
 - [ ] [SIM] Define simulation advancement and scheduling responsibilities.
 - [ ] [SIM] Define behavior for stale, delayed, unavailable, and overridden external context.
@@ -24,7 +26,6 @@ The implementation roadmap and technical reference remain authoritative for arch
 - [ ] [PRESENTATION] Present external weather independently of simulated environmental state.
 - [ ] [PRESENTATION] Support independently configurable presentation of external and simulated weather.
 - [ ] [SIM] Implement external stimulus handling, context-sensitive occurrence pools, and influence lifecycles.
-- [ ] [SIM] Implement explicit Environmental Instance branching, convergence, and restoration after their state and lifecycle contracts are approved.
 
 ## Done
 

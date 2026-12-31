@@ -10,75 +10,88 @@ Milestone 5 — Environmental Simulation and Clock Refinement
 
 Authoritative scope: `docs/IMPLEMENTATION_ROADMAP.md`
 
-## Current iteration
+## Most recently completed iteration
 
-**Iteration 5.11 — Evaluate Simulation Workload and Level-of-Detail Policies**
+**Iteration 5.12 — Establish Foundational Simulation History Persistence**
 
-**Status:** Architectural evaluation and documentation review completed; quality gates passed
+**Status:** Implementation and verification complete locally; final documentation review complete; Git delivery pending.
 
 ### Objective
 
-Establish the architectural direction for allocating computational resources across Environmental Instances and simulation processes, adapting simulation fidelity according to environmental relevance and demand, and preserving authoritative simulation correctness under changing workload and capacity conditions.
+Establish foundational historical-record and snapshot contracts and persistence guarantees required for snapshot-assisted reconstruction according to ADR-0007.
 
-### Architectural context
+### Delivered capabilities
 
-Environmental Instances own authoritative environmental state and independent simulated clocks. Simulation remains independent of presentation clients and rendering activity.
+- Historical-record and snapshot domain contracts, with committed historical records immutable.
+- JSON-compatible historical payload types and runtime validation.
+- Stable historical record identity and repository-assigned per-instance sequence ordering.
+- SQLite schema migration for historical records, persistent sequence counters, and snapshots.
+- Historical record append and idempotent retry behavior.
+- Snapshot persistence and history-boundary validation.
+- Atomic persistence of authoritative instance updates and their required historical records.
+- Equivalent history repository semantics in the in-memory implementation.
+- Defensive copying and mutation isolation at repository boundaries.
+- Deterministic tests covering validation, identity, sequencing, persistence, idempotency, and transaction rollback.
+- Database-enforced immutability of committed SQLite historical records.
 
-The architecture includes time-stepped processes, discrete occurrences, simulated-time scheduling, probabilistic behavior, external stimuli, process dependencies, historical outcome preservation, and explicit instance branching and convergence.
+### Verification evidence
 
-Workload management must coordinate these capabilities without changing the meaning of authoritative simulated time, weakening process correctness, or silently discarding meaningful environmental outcomes.
+The following checks passed:
 
-### Decisions established
+- `npm test` — 285 passing. The test lifecycle also completed the workspace build and test TypeScript typechecks.
+- `npm run lint`
+- `npm run format:check`
+- `npm run spellcheck` — 70 files checked; zero issues.
 
-- Simulation workload and presentation rendering are independent responsibilities. Display activity alone does not determine authoritative simulation priority or fidelity.
-- Simulation fidelity is adaptive at the process/workload level and may independently adjust evaluation frequency, model complexity, and spatial granularity.
-- Fidelity transitions preserve continuity and meaningful authoritative outcomes. Process semantics determine which approximations and deferrals are safe.
-- Computational demand, environmental priority, and processing progress are distinct measurements.
-- Workload allocation is hierarchical: global, Environmental Instance, and process/work-item levels.
-- Capacity is dynamically shared with bounded instance commitments and logical reserved, flexible, and emergency budgets.
-- Operating conditions distinguish normal, constrained, and overloaded operation. Overload is explicit and observable.
-- Admission control is separate from runtime workload management and uses predictive estimates and provisional resource reservations.
-- Responsiveness is adaptive across immediate/correctness-sensitive, urgent/time-sensitive, adaptive/relevance-driven, and background/refinement classes.
-- Process semantics establish hard temporal constraints, maximum acceptable delays, and permitted approximation behavior.
-- Scheduling uses deterministic tie-breaking, consequence-aware escalation, bounded priority aging, and dynamic weighted fairness across eligible instances.
-- Logical minimum-service opportunities protect eligible lower-priority instances without permanently reserving unused capacity.
-- Compatible work may be batched opportunistically and large work may be subdivided when process semantics permit.
-- Independent work units retain independent failure boundaries and atomic authoritative commit boundaries, including required historical outcome records.
-- Cancellation, supersession, and backpressure are governed by process semantics.
-- Backpressure operates globally, per instance, and per process, with bounded dependency-aware propagation.
-- Backlog states distinguish ready, dependency-blocked, deferred, and recovery-required work. Backlog pressure is multidimensional and consequence-aware.
-- Cross-process consistency supports strict synchronization, bounded staleness, eventual convergence, and deferred execution according to consumer requirements.
-- Recovery distinguishes mandatory authoritative continuity from optional fidelity restoration.
-- Workload health and allocation decisions are observable and explainable globally, per instance, and per process.
-- Workload policies are versioned and apply prospectively. Existing instances retain their assigned policy version until an explicit controlled transition.
-- Equivalent authoritative conditions and meaningful inputs should produce equivalent authoritative outcomes where process semantics permit order-independent execution.
-- Performance regression testing and dedicated capacity/scalability testing inform ongoing implementation and architectural decisions.
+The workspace build completed successfully, including the presentation-client production Vite build.
 
-### Explicit non-goals
+### Explicitly deferred
 
-- Workload manager, scheduler, process-manager, or fidelity-controller implementation.
-- Exact process registration, execution, and lifecycle contracts.
-- Exact fidelity thresholds, evaluation intervals, scheduling algorithms, numerical priority weights, and resource-budget values.
-- Admission prediction and provisional reservation implementation.
-- Queue, batch, subdivision, and transaction implementation.
-- Backpressure propagation implementation.
-- Workload telemetry and operational interfaces.
-- Performance benchmark suites, hardware targets, and numerical acceptance thresholds.
-- Administrator/parent profiles, authentication, authorization, PIN protection, and user-facing operational permissions.
-- Changes to product requirement statuses.
+- Historical query APIs.
+- Snapshot-assisted reconstruction algorithms.
+- Reconstruction completeness and uncertainty reporting.
+- Snapshot scheduling and operational checkpoint policies.
+- Historical retention, pruning, and archival.
+- Process-specific historical-significance policies.
+- Branching and convergence implementation.
+- Deterministic historical replay.
 
-### Definition of done
+### Architectural constraints preserved
 
-- ADR-0008 records the approved simulation workload and adaptive fidelity architecture.
-- Technical Reference §7.5 describes the approved workload, fidelity, scheduling, resource, dependency, recovery, and performance-validation policies.
-- Technical Reference decision register includes DEC-030.
-- The implementation roadmap records the future administrator/parent authorization work without expanding Iteration 5.11 scope.
-- The Task Board records Iteration 5.11 as evaluated and preserves simulation-history implementation as the next task.
-- Progress records the evaluation and its deferred implementation work.
-- SIM-012 remains Planned because this iteration evaluates architecture rather than implementing or verifying workload management.
+- Historical records are immutable after commitment.
+- Sequence counters remain independent of simulated-time ordering and must not be reduced by future pruning.
+- Snapshots may refer to earlier committed history boundaries but cannot refer to uncommitted future history.
+- Authoritative changes and required historical records commit atomically.
+- Historical persistence remains separate from future query and reconstruction responsibilities.
+
+**Delivery status:** Iteration 5.12 is complete locally. Git commit, merge, and release remain separate delivery decisions.
+
+## Next planned iteration
+
+**Iteration 5.13 — Historical Queries and Snapshot-Assisted Reconstruction**
+
+**Status:** Planned; implementation scope and acceptance criteria to be established before work begins.
+
+### Objective
+
+Implement read-oriented historical query capabilities and snapshot-assisted reconstruction according to ADR-0007, preserving explicit completeness, uncertainty, and retention-aware guarantees.
+
+### Architectural dependencies
+
+- Iteration 5.12 history persistence foundation.
+- ADR-0007 and Technical Reference §7.6.
+- Existing immutable historical-record and snapshot contracts.
 
 ### Working rule
 
-This iteration establishes architectural direction only. Do not introduce a workload manager, scheduler, process framework, fidelity controller, admission system, telemetry implementation, or performance benchmark infrastructure while recording these decisions.
+Do not begin branching and convergence implementation as part of this iteration. It remains a separate task dependent on completed and verified reconstruction capabilities.
 
-Simulation-history implementation remains a separate task and must not be folded into Iteration 5.11.
+Do not assume deterministic historical replay is required. Reconstruction must follow the recorded-outcome and snapshot-assisted architecture established by ADR-0007.
+
+Detailed implementation scope and verification expectations must be established before implementation begins.
+
+## Cross-milestone engineering guidance
+
+`docs/QUALITY_VERIFICATION_AND_OPERATIONAL_ASSURANCE_STRATEGY.md` establishes the project's cross-milestone quality, verification, and operational assurance framework.
+
+It guides risk-based verification and future quality improvements without automatically expanding individual iteration scope.

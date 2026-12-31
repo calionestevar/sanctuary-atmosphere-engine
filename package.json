@@ -20,13 +20,15 @@
     "format:check": "prettier . --check",
     "spellcheck": "cspell \"**/*\"",
     "typecheck": "npm run typecheck --workspace @sanctuary/environment-models && npm run typecheck --workspace @sanctuary/simulation-core && npm run typecheck --workspace @sanctuary/coordination-contracts && npm run typecheck --workspace @sanctuary/instance-manager && npm run typecheck --workspace @sanctuary/server && npm run typecheck --workspace @sanctuary/presentation-client",
-    "typecheck:tests": "tsc --noEmit -p packages/simulation-core/test/tsconfig.json && tsc --noEmit -p packages/instance-manager/test/tsconfig.json && tsc --noEmit -p apps/server/test/tsconfig.json",
+    "typecheck:tests": "tsc --noEmit -p packages/environment-models/test/tsconfig.json && tsc --noEmit -p packages/simulation-core/test/tsconfig.json && tsc --noEmit -p packages/instance-manager/test/tsconfig.json && tsc --noEmit -p apps/server/test/tsconfig.json",
+    "pretest": "npm run build && npm run typecheck:tests",
     "test": "mocha"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.5",
     "@types/chai": "^5.2.3",
     "@types/mocha": "^10.0.10",
+    "@types/node": "^20.19.43",
     "chai": "^6.3.0",
     "cspell": "^10.7.0",
     "eslint": "^9.39.5",

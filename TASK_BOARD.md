@@ -6,11 +6,11 @@ The implementation roadmap and technical reference remain authoritative for arch
 
 ## Next
 
-- [ ] [SIM] Implement the simulation-history foundation: immutable historical-record and snapshot contracts, stable identity and deterministic ordering, SQLite persistence, and atomic persistence of authoritative changes with required history records according to ADR-0007.
+- [ ] [SIM] Implement historical queries and snapshot-assisted reconstruction according to ADR-0007, including retention-aware completeness guarantees.
 
 ## Later / Backlog
 
-- [ ] [SIM] Implement historical queries and snapshot-assisted reconstruction according to ADR-0007, including retention-aware completeness guarantees.
+- [ ] [QUALITY] Establish staged performance, stability, and resource-management testing across simulation persistence, historical queries, reconstruction, workload management, and recovery. Establish initial repeatable baselines for existing persistence operations, then expand coverage as the relevant capabilities are implemented.
 - [ ] [SIM] Implement Environmental Instance branching and convergence according to ADR-0006, after the ADR-0007 history foundation and reconstruction capabilities are implemented and verified. Preserve source instances and histories, establish independent branch histories and simulated clocks, create converged results as new instances, and retain lineage to contributing histories.
 - [ ] [SIM] Define how time-stepped and event-driven processes coexist.
 - [ ] [SIM] Define simulation advancement and scheduling responsibilities.
@@ -47,6 +47,8 @@ The implementation roadmap and technical reference remain authoritative for arch
 - [x] [DOCS] Iteration 5.9 — Evaluate probabilistic environmental behavior, external influence, context-sensitive occurrence selection, and Environmental Instance branching and convergence.
 - [x] [DOCS] Iteration 5.10 — Evaluate environmental simulation history, recorded-outcome reconstruction, provenance, snapshots, consistency, uncertainty, and retention.
 - [x] [DOCS] Iteration 5.11 — Evaluate simulation workload and adaptive level-of-detail policies.
+- [x] [SIM] Iteration 5.12 — Establish foundational simulation history persistence according to ADR-0007.
+- [x] [DOCS] Establish the cross-milestone Quality, Verification & Operational Assurance Strategy.
 
 ## Board conventions
 
@@ -61,4 +63,5 @@ The implementation roadmap and technical reference remain authoritative for arch
 - `docs/IMPLEMENTATION_ROADMAP.md`
 - `docs/PRODUCT_REQUIREMENTS.md`
 - `docs/TECHNICAL_REFERENCE.md`
+- `docs/QUALITY_VERIFICATION_AND_OPERATIONAL_ASSURANCE_STRATEGY.md`
 - `.github/skills/mckay-looping-bootstrap/SKILL.md`

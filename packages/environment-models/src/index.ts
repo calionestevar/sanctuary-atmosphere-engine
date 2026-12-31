@@ -75,7 +75,31 @@ export interface EnvironmentalInstance {
   conditions: EnvironmentalConditions;
 }
 
+export type {
+  AuthoritativeStateChangePayload,
+  CommittedHistoricalRecord,
+  DeepReadonly,
+  EnvironmentalInstanceSnapshot,
+  ExternalObservationPayload,
+  GeneratedOccurrencePayload,
+  HistoricalRecordInput,
+  HistoricalRecordReference,
+  HistoricalRecordType,
+  JsonObject,
+  JsonPrimitive,
+  JsonValue,
+  LifecycleOperationPayload,
+  SimulationDecisionPayload,
+} from "./history.js";
+
 export {
+  isCommittedHistoricalRecord,
   isEnvironmentalConditions,
   isEnvironmentalEventOccurrence,
+  isEnvironmentalInstance,
+  isEnvironmentalInstanceSnapshot,
+  isHistoricalRecordInput,
+  isHistoricalRecordReference,
+  isJsonObject,
+  isJsonValue,
 } from "./validation.js";

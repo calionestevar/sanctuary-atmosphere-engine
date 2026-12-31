@@ -7,7 +7,16 @@ import { InstanceManager } from "@sanctuary/instance-manager";
 import type {
   EnvironmentDefinition,
   EnvironmentalInstance,
+  EnvironmentalInstanceSnapshot,
+  HistoricalRecordInput,
+  SimulationDecisionPayload,
 } from "@sanctuary/environment-models";
+import {
+  HistoricalRecordConflictError,
+  InvalidHistoricalRecordError,
+  InvalidHistoryCommitError,
+  SnapshotConflictError,
+} from "@sanctuary/instance-manager";
 import { SqliteDatabase } from "../src/persistence/sqlite-database.js";
 import { SqliteInstanceRepository } from "../src/persistence/sqlite-instance-repository.js";
 
@@ -38,6 +47,72 @@ describe("SqliteInstanceRepository", () => {
     },
   });
 
+  const createUpdatedInstance = (
+    overrides: Partial<EnvironmentalInstance> = {},
+  ): EnvironmentalInstance => ({
+    ...createInstance(),
+    revision: 1,
+    updatedAt: "2026-12-06T12:05:00.000Z",
+    simulatedAt: "2026-12-06T12:05:00.000Z",
+    simulatedTimeSeconds: 180,
+    conditions: {
+      ...createInstance().conditions,
+      temperatureCelsius: 24.5,
+    },
+    ...overrides,
+  });
+
+  const createHistoricalRecord = (
+    overrides: {
+      id?: string;
+      simulatedTimeSeconds?: number;
+      payload?: SimulationDecisionPayload;
+    } = {},
+  ): HistoricalRecordInput => ({
+    id: overrides.id ?? "record-001",
+    instanceId: "woodland-office",
+    simulatedTimeSeconds: overrides.simulatedTimeSeconds ?? 120,
+    recordedAt: "2026-12-06T12:02:00.000Z",
+    type: "simulation-decision",
+    payload: overrides.payload ?? {
+      processId: "weather-system",
+      outcome: "accepted",
+      decision: "Apply observed rainfall.",
+      details: {
+        precipitationMillimeters: 4.5,
+      },
+    },
+  });
+
+  const createSnapshot = (
+    overrides: {
+      id?: string;
+      simulatedTimeSeconds?: number;
+      historySequence?: number;
+      capturedAt?: string;
+      state?: EnvironmentalInstanceSnapshot["state"];
+    } = {},
+  ): EnvironmentalInstanceSnapshot => {
+    const simulatedTimeSeconds =
+      overrides.simulatedTimeSeconds ??
+      overrides.state?.simulatedTimeSeconds ??
+      120;
+
+    return {
+      id: overrides.id ?? "snapshot-001",
+      instanceId: "woodland-office",
+      simulatedTimeSeconds,
+      historySequence: overrides.historySequence ?? 0,
+      capturedAt: overrides.capturedAt ?? "2026-12-06T12:03:00.000Z",
+      state: structuredClone(
+        overrides.state ?? {
+          ...createInstance(),
+          simulatedTimeSeconds,
+        },
+      ),
+    };
+  };
+
   async function expectToReject(operation: Promise<unknown>): Promise<void> {
     let rejected = false;
 
@@ -48,6 +123,46 @@ describe("SqliteInstanceRepository", () => {
     }
 
     expect(rejected).to.equal(true);
+  }
+
+  async function expectToRejectWith<T extends Error>(
+    operation: Promise<unknown>,
+    errorType: new (...args: never[]) => T,
+    context: string,
+  ): Promise<T> {
+    let caught: unknown;
+
+    try {
+      await operation;
+    } catch (error) {
+      caught = error;
+    }
+
+    if (caught === undefined) {
+      expect.fail(
+        `${context}: expected ${errorType.name}, but the operation resolved.`,
+      );
+    }
+
+    const actualDescription =
+      caught instanceof Error
+        ? `${caught.name}: ${caught.message}`
+        : String(caught);
+
+    expect(
+      caught,
+      `${context}: expected ${errorType.name}, received ${actualDescription}`,
+    ).to.be.instanceOf(errorType);
+
+    return caught as T;
+  }
+
+  async function seedInstance(): Promise<EnvironmentalInstance> {
+    const instance = createInstance();
+
+    await repository.create(instance);
+
+    return instance;
   }
 
   beforeEach(() => {
@@ -74,18 +189,26 @@ describe("SqliteInstanceRepository", () => {
       const tables = database
         .prepare(
           `SELECT name FROM sqlite_master
-          WHERE type = 'table' AND name IN (?, ?, ?)`,
+          WHERE type = 'table' AND name IN (?, ?, ?, ?, ?, ?)`,
         )
-        .all("environmental_instances", "zones", "zone_assignments") as Array<{
-        name: string;
-      }>;
+        .all(
+          "environmental_instances",
+          "zones",
+          "zone_assignments",
+          "instance_history_counters",
+          "historical_records",
+          "instance_snapshots",
+        ) as Array<{ name: string }>;
 
       expect(migrations.map((migration) => migration.version)).to.deep.equal([
-        1, 2, 3,
+        1, 2, 3, 4,
       ]);
 
       expect(tables.map((table) => table.name).sort()).to.deep.equal([
         "environmental_instances",
+        "historical_records",
+        "instance_history_counters",
+        "instance_snapshots",
         "zone_assignments",
         "zones",
       ]);
@@ -257,7 +380,7 @@ describe("SqliteInstanceRepository", () => {
       .all() as Array<{ version: number }>;
 
     expect(migrations.map((migration) => migration.version)).to.deep.equal([
-      1, 2, 3,
+      1, 2, 3, 4,
     ]);
 
     const loaded = await repository.loadAll();
@@ -273,6 +396,755 @@ describe("SqliteInstanceRepository", () => {
       .all() as Array<{ integrity_check: string }>;
 
     expect(integrity).to.deep.equal([{ integrity_check: "ok" }]);
+  });
+
+  it("migrates an existing version-3 database without losing instance data", async () => {
+    const original = createInstance();
+
+    await repository.create(original);
+
+    // Reconstruct the version-3 schema while preserving its existing data.
+    database.database.exec(`
+    DROP TABLE instance_snapshots;
+    DROP TABLE historical_records;
+    DROP TABLE instance_history_counters;
+
+    DELETE FROM schema_migrations
+    WHERE version = 4;
+  `);
+
+    database.close();
+
+    // Opening the database must apply migration 4.
+    database = new SqliteDatabase(databasePath);
+    repository = new SqliteInstanceRepository(database.database);
+
+    expect(await repository.loadAll()).to.deep.equal([original]);
+
+    const migrations = database.database
+      .prepare(
+        `SELECT version
+       FROM schema_migrations
+       ORDER BY version`,
+      )
+      .all() as Array<{ version: number }>;
+
+    expect(migrations.map((migration) => migration.version)).to.deep.equal([
+      1, 2, 3, 4,
+    ]);
+
+    const historyTables = database.database
+      .prepare(
+        `SELECT name
+       FROM sqlite_master
+       WHERE type = 'table'
+       AND name IN (
+         'instance_history_counters',
+         'historical_records',
+         'instance_snapshots'
+       )
+       ORDER BY name`,
+      )
+      .all() as Array<{ name: string }>;
+
+    expect(historyTables.map((table) => table.name)).to.deep.equal([
+      "historical_records",
+      "instance_history_counters",
+      "instance_snapshots",
+    ]);
+
+    // Confirm that the newly migrated history schema is operational.
+    const committed = await repository.appendHistoricalRecord(
+      createHistoricalRecord(),
+    );
+
+    expect(committed.sequence).to.equal(1);
+  });
+
+  it("creates history tables with the required keys and constraints", () => {
+    const tables = database.database
+      .prepare(
+        `SELECT name FROM sqlite_master
+        WHERE type = 'table'
+        AND name IN (
+          'instance_history_counters',
+          'historical_records',
+          'instance_snapshots'
+        )
+        ORDER BY name`,
+      )
+      .all() as Array<{ name: string }>;
+
+    expect(tables.map((table) => table.name)).to.deep.equal([
+      "historical_records",
+      "instance_history_counters",
+      "instance_snapshots",
+    ]);
+
+    const historyIndexes = database.database
+      .prepare(
+        `SELECT name FROM sqlite_master
+        WHERE type = 'index'
+        AND name IN (
+          'idx_historical_records_timeline',
+          'idx_instance_snapshots_history_sequence'
+        )
+        ORDER BY name`,
+      )
+      .all() as Array<{ name: string }>;
+
+    expect(historyIndexes.map((index) => index.name)).to.deep.equal([
+      "idx_historical_records_timeline",
+      "idx_instance_snapshots_history_sequence",
+    ]);
+
+    const foreignKeys = database.database
+      .prepare("PRAGMA foreign_key_list(historical_records)")
+      .all() as Array<{
+      table: string;
+      from: string;
+      to: string;
+      on_delete: string;
+    }>;
+
+    expect(
+      foreignKeys.some(
+        (foreignKey) =>
+          foreignKey.table === "environmental_instances" &&
+          foreignKey.from === "instance_id" &&
+          foreignKey.to === "id" &&
+          foreignKey.on_delete === "RESTRICT",
+      ),
+    ).to.equal(true);
+  });
+
+  it("prevents direct SQL updates to committed historical records", async () => {
+    await seedInstance();
+
+    const committed = await repository.appendHistoricalRecord(
+      createHistoricalRecord(),
+    );
+
+    const originalRow = database.database
+      .prepare(
+        `SELECT *
+         FROM historical_records
+         WHERE instance_id = ? AND id = ?`,
+      )
+      .get(committed.instanceId, committed.id);
+
+    expect(() => {
+      database.database
+        .prepare(
+          `UPDATE historical_records
+           SET simulated_time_seconds = ?
+           WHERE instance_id = ? AND id = ?`,
+        )
+        .run(999, committed.instanceId, committed.id);
+    }).to.throw("Historical records are immutable.");
+
+    const persistedRow = database.database
+      .prepare(
+        `SELECT *
+         FROM historical_records
+         WHERE instance_id = ? AND id = ?`,
+      )
+      .get(committed.instanceId, committed.id);
+
+    expect(persistedRow).to.deep.equal(originalRow);
+  });
+
+  it("prevents direct SQL deletion of committed historical records", async () => {
+    await seedInstance();
+
+    const committed = await repository.appendHistoricalRecord(
+      createHistoricalRecord(),
+    );
+
+    expect(() => {
+      database.database
+        .prepare(
+          `DELETE FROM historical_records
+           WHERE instance_id = ? AND id = ?`,
+        )
+        .run(committed.instanceId, committed.id);
+    }).to.throw("Historical records are immutable.");
+
+    const persistedRow = database.database
+      .prepare(
+        `SELECT *
+         FROM historical_records
+         WHERE instance_id = ? AND id = ?`,
+      )
+      .get(committed.instanceId, committed.id);
+
+    expect(persistedRow).not.to.equal(undefined);
+    expect(persistedRow).to.have.property("id", committed.id);
+    expect(persistedRow).to.have.property("sequence", committed.sequence);
+  });
+
+  it("assigns monotonically increasing sequences to historical records", async () => {
+    await repository.create(createInstance());
+
+    const first = await repository.appendHistoricalRecord(
+      createHistoricalRecord(),
+    );
+
+    const second = await repository.appendHistoricalRecord(
+      createHistoricalRecord({
+        id: "record-002",
+        simulatedTimeSeconds: 120,
+      }),
+    );
+
+    const third = await repository.appendHistoricalRecord(
+      createHistoricalRecord({
+        id: "record-003",
+        simulatedTimeSeconds: 90,
+      }),
+    );
+
+    expect(first.sequence).to.equal(1);
+    expect(second.sequence).to.equal(2);
+    expect(third.sequence).to.equal(3);
+
+    expect(first.simulatedTimeSeconds).to.equal(120);
+    expect(second.simulatedTimeSeconds).to.equal(120);
+    expect(third.simulatedTimeSeconds).to.equal(90);
+  });
+
+  it("returns the original committed record for an identical retry", async () => {
+    await repository.create(createInstance());
+
+    const input = createHistoricalRecord();
+
+    const original = await repository.appendHistoricalRecord(input);
+    const retried = await repository.appendHistoricalRecord(input);
+
+    expect(retried).to.deep.equal(original);
+    expect(retried.sequence).to.equal(1);
+
+    const counter = database.database
+      .prepare(
+        `SELECT last_sequence
+         FROM instance_history_counters
+         WHERE instance_id = ?`,
+      )
+      .get("woodland-office") as { last_sequence: number };
+
+    expect(counter.last_sequence).to.equal(1);
+  });
+
+  it("rejects conflicting historical record ID reuse without consuming a sequence", async () => {
+    await repository.create(createInstance());
+
+    await repository.appendHistoricalRecord(createHistoricalRecord());
+
+    await expectToReject(
+      repository.appendHistoricalRecord(
+        createHistoricalRecord({
+          payload: {
+            processId: "weather-system",
+            outcome: "rejected",
+            decision: "Reject observed rainfall.",
+            details: {
+              precipitationMillimeters: 4.5,
+            },
+          },
+        }),
+      ),
+    );
+
+    const next = await repository.appendHistoricalRecord(
+      createHistoricalRecord({
+        id: "record-002",
+      }),
+    );
+
+    expect(next.sequence).to.equal(2);
+  });
+
+  it("preserves historical records and sequence counters after reopening the database", async () => {
+    await repository.create(createInstance());
+
+    const first = await repository.appendHistoricalRecord(
+      createHistoricalRecord(),
+    );
+
+    const second = await repository.appendHistoricalRecord(
+      createHistoricalRecord({
+        id: "record-002",
+      }),
+    );
+
+    database.close();
+
+    database = new SqliteDatabase(databasePath);
+    repository = new SqliteInstanceRepository(database.database);
+
+    const third = await repository.appendHistoricalRecord(
+      createHistoricalRecord({
+        id: "record-003",
+      }),
+    );
+
+    expect(first.sequence).to.equal(1);
+    expect(second.sequence).to.equal(2);
+    expect(third.sequence).to.equal(3);
+
+    const counter = database.database
+      .prepare(
+        `SELECT last_sequence
+         FROM instance_history_counters
+         WHERE instance_id = ?`,
+      )
+      .get("woodland-office") as { last_sequence: number };
+
+    expect(counter.last_sequence).to.equal(3);
+  });
+
+  it("preserves historical record idempotency after reopening the database", async () => {
+    await repository.create(createInstance());
+
+    const input = createHistoricalRecord();
+    const original = await repository.appendHistoricalRecord(input);
+
+    database.close();
+
+    database = new SqliteDatabase(databasePath);
+    repository = new SqliteInstanceRepository(database.database);
+
+    const retried = await repository.appendHistoricalRecord(input);
+
+    expect(retried).to.deep.equal(original);
+    expect(retried.sequence).to.equal(1);
+
+    const rows = database.database
+      .prepare(
+        `SELECT id, sequence
+       FROM historical_records
+       WHERE instance_id = ?`,
+      )
+      .all("woodland-office");
+
+    expect(rows).to.deep.equal([{ id: "record-001", sequence: 1 }]);
+
+    const counter = database.database
+      .prepare(
+        `SELECT last_sequence
+       FROM instance_history_counters
+       WHERE instance_id = ?`,
+      )
+      .get("woodland-office");
+
+    expect(counter).to.deep.equal({ last_sequence: 1 });
+  });
+
+  it("does not consume a sequence when historical record insertion fails", async () => {
+    await repository.create(createInstance());
+
+    database.database.exec(`
+      CREATE TRIGGER fail_historical_record_insert
+      BEFORE INSERT ON historical_records
+      WHEN NEW.id = 'record-fails'
+      BEGIN
+        SELECT RAISE(ABORT, 'Simulated historical record insertion failure');
+      END;
+    `);
+
+    await expectToReject(
+      repository.appendHistoricalRecord(
+        createHistoricalRecord({ id: "record-fails" }),
+      ),
+    );
+
+    const counterAfterFailure = database.database
+      .prepare(
+        `SELECT last_sequence
+         FROM instance_history_counters
+         WHERE instance_id = ?`,
+      )
+      .get("woodland-office");
+
+    // The counter row itself must have rolled back.
+    expect(counterAfterFailure).to.equal(undefined);
+
+    database.database.exec(`
+      DROP TRIGGER fail_historical_record_insert;
+    `);
+
+    const successful = await repository.appendHistoricalRecord(
+      createHistoricalRecord({
+        id: "record-002",
+      }),
+    );
+
+    expect(successful.sequence).to.equal(1);
+  });
+
+  it("persists a snapshot at history sequence zero", async () => {
+    await seedInstance();
+    const snapshot = createSnapshot();
+
+    const saved = await repository.saveSnapshot(snapshot);
+
+    expect(saved).to.deep.equal(snapshot);
+
+    const rows = database.database
+      .prepare(
+        `SELECT id, instance_id, history_sequence
+       FROM instance_snapshots`,
+      )
+      .all();
+
+    expect(rows).to.deep.equal([
+      {
+        id: "snapshot-001",
+        instance_id: "woodland-office",
+        history_sequence: 0,
+      },
+    ]);
+  });
+
+  it("accepts a snapshot at an earlier committed history boundary", async () => {
+    await seedInstance();
+    await repository.appendHistoricalRecord(
+      createHistoricalRecord({ id: "record-001" }),
+    );
+
+    await repository.appendHistoricalRecord(
+      createHistoricalRecord({ id: "record-002" }),
+    );
+
+    const snapshot = createSnapshot({ historySequence: 1 });
+
+    const saved = await repository.saveSnapshot(snapshot);
+
+    expect(saved).to.deep.equal(snapshot);
+  });
+
+  it("rejects a snapshot beyond the committed history boundary", async () => {
+    await seedInstance();
+    const snapshot = createSnapshot({ historySequence: 1 });
+
+    await expectToRejectWith(
+      repository.saveSnapshot(snapshot),
+      InvalidHistoryCommitError,
+      "rejecting a snapshot beyond the committed history boundary",
+    );
+
+    const rows = database.database
+      .prepare("SELECT id FROM instance_snapshots")
+      .all();
+
+    expect(rows).to.have.length(0);
+  });
+
+  it("returns the original snapshot for an identical retry", async () => {
+    await seedInstance();
+    const snapshot = createSnapshot();
+
+    const first = await repository.saveSnapshot(snapshot);
+    const second = await repository.saveSnapshot(snapshot);
+
+    expect(second).to.deep.equal(first);
+
+    const rows = database.database
+      .prepare("SELECT id FROM instance_snapshots")
+      .all();
+
+    expect(rows).to.have.length(1);
+  });
+
+  it("rejects conflicting snapshot ID reuse", async () => {
+    await seedInstance();
+    await repository.saveSnapshot(createSnapshot());
+
+    const conflicting = createSnapshot({
+      simulatedTimeSeconds: 180,
+    });
+
+    await expectToRejectWith(
+      repository.saveSnapshot(conflicting),
+      SnapshotConflictError,
+      "rejecting conflicting snapshot ID reuse",
+    );
+
+    const rows = database.database
+      .prepare(
+        `SELECT id, simulated_time_seconds
+       FROM instance_snapshots`,
+      )
+      .all();
+
+    expect(rows).to.deep.equal([
+      {
+        id: "snapshot-001",
+        simulated_time_seconds: 120,
+      },
+    ]);
+  });
+
+  it("returns defensive copies of persisted snapshots", async () => {
+    await seedInstance();
+    const snapshot = createSnapshot();
+
+    const saved = await repository.saveSnapshot(snapshot);
+
+    (saved.state as EnvironmentalInstance).conditions.temperatureCelsius = 999;
+
+    const loaded = await repository.saveSnapshot(snapshot);
+
+    expect(loaded.state).to.deep.equal(snapshot.state);
+    expect(loaded.state).not.to.equal(snapshot.state);
+  });
+
+  it("atomically updates an instance and appends multiple historical records", async () => {
+    const original = createInstance();
+    await repository.create(original);
+
+    const updated = createUpdatedInstance();
+
+    const records = [
+      createHistoricalRecord({
+        id: "record-001",
+        simulatedTimeSeconds: 150,
+      }),
+      createHistoricalRecord({
+        id: "record-002",
+        simulatedTimeSeconds: 180,
+      }),
+    ];
+
+    const committed = await repository.updateWithHistory(updated, records);
+
+    expect(committed.map((record) => record.sequence)).to.deep.equal([1, 2]);
+
+    expect(await repository.loadAll()).to.deep.equal([updated]);
+
+    const persistedRecords = database.database
+      .prepare(
+        `SELECT id, sequence
+       FROM historical_records
+       WHERE instance_id = ?
+       ORDER BY sequence`,
+      )
+      .all("woodland-office");
+
+    expect(persistedRecords).to.deep.equal([
+      { id: "record-001", sequence: 1 },
+      { id: "record-002", sequence: 2 },
+    ]);
+
+    const counter = database.database
+      .prepare(
+        `SELECT last_sequence
+       FROM instance_history_counters
+       WHERE instance_id = ?`,
+      )
+      .get("woodland-office");
+
+    expect(counter).to.deep.equal({ last_sequence: 2 });
+  });
+
+  it("rejects an atomic update without historical records", async () => {
+    const original = createInstance();
+    await repository.create(original);
+
+    const updated = createUpdatedInstance();
+
+    await expectToRejectWith(
+      repository.updateWithHistory(updated, []),
+      InvalidHistoryCommitError,
+      "rejecting an atomic update without historical records",
+    );
+
+    expect(await repository.loadAll()).to.deep.equal([original]);
+
+    const records = database.database
+      .prepare("SELECT id FROM historical_records")
+      .all();
+
+    expect(records).to.have.length(0);
+  });
+
+  it("rejects atomic updates containing records for another instance", async () => {
+    const original = createInstance();
+    await repository.create(original);
+
+    const updated = createUpdatedInstance();
+
+    const foreignRecord: HistoricalRecordInput = {
+      ...createHistoricalRecord({ id: "record-001" }),
+      instanceId: "another-instance",
+    };
+
+    await expectToRejectWith(
+      repository.updateWithHistory(updated, [foreignRecord]),
+      InvalidHistoryCommitError,
+      "rejecting atomic updates containing records for another instance",
+    );
+
+    expect(await repository.loadAll()).to.deep.equal([original]);
+
+    const records = database.database
+      .prepare("SELECT id FROM historical_records")
+      .all();
+
+    expect(records).to.have.length(0);
+  });
+
+  it("rolls back the instance update and earlier inserts when a later record conflicts", async () => {
+    const original = createInstance();
+    await repository.create(original);
+
+    await repository.appendHistoricalRecord(
+      createHistoricalRecord({ id: "record-002" }),
+    );
+
+    const updated = createUpdatedInstance();
+
+    const records = [
+      createHistoricalRecord({ id: "record-001" }),
+      createHistoricalRecord({
+        id: "record-002",
+        payload: {
+          processId: "weather-system",
+          outcome: "rejected",
+          decision: "Reject conflicting record.",
+          details: {
+            precipitationMillimeters: 0,
+          },
+        },
+      }),
+    ];
+
+    await expectToRejectWith(
+      repository.updateWithHistory(updated, records),
+      HistoricalRecordConflictError,
+      "rejecting a conflicting historical record",
+    );
+
+    expect(await repository.loadAll()).to.deep.equal([original]);
+
+    const persistedRecords = database.database
+      .prepare(
+        `SELECT id, sequence
+       FROM historical_records
+       WHERE instance_id = ?
+       ORDER BY sequence`,
+      )
+      .all("woodland-office");
+
+    expect(persistedRecords).to.deep.equal([{ id: "record-002", sequence: 1 }]);
+
+    const counter = database.database
+      .prepare(
+        `SELECT last_sequence
+       FROM instance_history_counters
+       WHERE instance_id = ?`,
+      )
+      .get("woodland-office");
+
+    expect(counter).to.deep.equal({ last_sequence: 1 });
+  });
+
+  it("does not append history when the authoritative instance update fails", async () => {
+    const original = createInstance();
+    await repository.create(original);
+
+    database.database.exec(`
+    CREATE TRIGGER reject_instance_update
+    BEFORE UPDATE ON environmental_instances
+    BEGIN
+      SELECT RAISE(ABORT, 'forced instance update failure');
+    END;
+  `);
+
+    const updated = createUpdatedInstance();
+
+    await expectToReject(
+      repository.updateWithHistory(updated, [
+        createHistoricalRecord({ id: "record-001" }),
+      ]),
+    );
+
+    expect(await repository.loadAll()).to.deep.equal([original]);
+
+    const records = database.database
+      .prepare("SELECT id FROM historical_records")
+      .all();
+
+    expect(records).to.have.length(0);
+
+    const counters = database.database
+      .prepare("SELECT instance_id FROM instance_history_counters")
+      .all();
+
+    expect(counters).to.have.length(0);
+  });
+
+  it("returns original historical records without allocating sequences on an identical atomic retry", async () => {
+    const original = createInstance();
+    await repository.create(original);
+
+    const updated = createUpdatedInstance();
+
+    const records = [
+      createHistoricalRecord({ id: "record-001" }),
+      createHistoricalRecord({ id: "record-002" }),
+    ];
+
+    const first = await repository.updateWithHistory(updated, records);
+    const second = await repository.updateWithHistory(updated, records);
+
+    expect(second).to.deep.equal(first);
+
+    expect(first.map((record) => record.sequence)).to.deep.equal([1, 2]);
+
+    const counter = database.database
+      .prepare(
+        `SELECT last_sequence
+       FROM instance_history_counters
+       WHERE instance_id = ?`,
+      )
+      .get("woodland-office");
+
+    expect(counter).to.deep.equal({ last_sequence: 2 });
+
+    const persistedRecords = database.database
+      .prepare("SELECT id FROM historical_records")
+      .all();
+
+    expect(persistedRecords).to.have.length(2);
+  });
+
+  it("rejects an update with a sparse array of historical records", async () => {
+    const original = createInstance();
+    await repository.create(original);
+
+    const updated = createUpdatedInstance();
+    const records = new Array<HistoricalRecordInput>(1);
+
+    await expectToRejectWith(
+      repository.updateWithHistory(updated, records),
+      InvalidHistoricalRecordError,
+      "rejecting an update with a sparse array of historical records",
+    );
+
+    expect(await repository.loadAll()).to.deep.equal([original]);
+
+    const historyRecords = database.database
+      .prepare("SELECT id FROM historical_records")
+      .all();
+
+    expect(historyRecords).to.have.length(0);
+
+    const counters = database.database
+      .prepare("SELECT instance_id FROM instance_history_counters")
+      .all();
+
+    expect(counters).to.have.length(0);
   });
 
   it("creates and loads an environmental instance", async () => {
@@ -333,6 +1205,31 @@ describe("SqliteInstanceRepository", () => {
 
   it("rejects updates for nonexistent instances", async () => {
     await expectToReject(repository.update(createInstance()));
+  });
+
+  it("rejects invalid environmental instances during creation", async () => {
+    const invalid = {
+      ...createInstance(),
+      revision: -1,
+    };
+
+    await expectToReject(repository.create(invalid));
+
+    expect(await repository.loadAll()).to.deep.equal([]);
+  });
+
+  it("rejects invalid environmental instance updates without changing stored state", async () => {
+    const original = createInstance();
+    await repository.create(original);
+
+    const invalid = {
+      ...original,
+      revision: -1,
+    };
+
+    await expectToReject(repository.update(invalid));
+
+    expect(await repository.loadAll()).to.deep.equal([original]);
   });
 
   it("preserves instances after closing and reopening the database", async () => {

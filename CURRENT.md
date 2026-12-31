@@ -38,7 +38,7 @@ Establish foundational historical-record and snapshot contracts and persistence 
 
 The following checks passed:
 
-- `npm test` — 285 passing. The test lifecycle also completed the workspace build and test TypeScript typechecks.
+- `npm test` — 285 passing. The test lifecycle also completed the workspace build and test TypeScript type checks.
 - `npm run lint`
 - `npm run format:check`
 - `npm run spellcheck` — 70 files checked; zero issues.

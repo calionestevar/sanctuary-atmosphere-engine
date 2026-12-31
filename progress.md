@@ -555,7 +555,7 @@ npm run spellcheck
 
 Results:
 
-- Workspace build and test TypeScript typechecks, executed through the test lifecycle: passed.
+- Workspace build and test TypeScript type checks, executed through the test lifecycle: passed.
 - Full test suite: 285 passing.
 - ESLint: passed.
 - Prettier formatting check: passed.

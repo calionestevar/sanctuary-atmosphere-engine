@@ -33,7 +33,8 @@
     "backpressure",
     "interruptible",
     "supersedable",
-    "reauthentication"
+    "reauthentication",
+    "Patchet"
   ],
   "ignorePaths": [
     "**/node_modules/**",

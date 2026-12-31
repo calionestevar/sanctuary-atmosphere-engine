@@ -3,7 +3,7 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import Database from "better-sqlite3";
 
-const CURRENT_SCHEMA_VERSION = 3;
+const CURRENT_SCHEMA_VERSION = 4;
 
 const DEFAULT_DATABASE_PATH = resolve(
   dirname(fileURLToPath(import.meta.url)),
@@ -209,6 +209,109 @@ export class SqliteDatabase {
             VALUES (?, ?)`,
           )
           .run(3, new Date().toISOString());
+      });
+
+      applyMigration.immediate();
+    }
+
+    // Migration 4: immutable simulation history and snapshots.
+    const afterMigrationThree = this.connection
+      .prepare("SELECT MAX(version) AS version FROM schema_migrations")
+      .get() as { version: number | null };
+
+    if ((afterMigrationThree.version ?? 0) < 4) {
+      const applyMigration = this.connection.transaction(() => {
+        this.connection.exec(`
+          CREATE TABLE instance_history_counters (
+            instance_id TEXT PRIMARY KEY NOT NULL,
+            last_sequence INTEGER NOT NULL
+              CHECK (last_sequence >= 0),
+
+            FOREIGN KEY (instance_id)
+              REFERENCES environmental_instances(id)
+              ON DELETE RESTRICT
+          );
+
+          CREATE TABLE historical_records (
+            id TEXT NOT NULL
+              CHECK (length(trim(id)) > 0),
+            instance_id TEXT NOT NULL,
+            sequence INTEGER NOT NULL
+              CHECK (sequence > 0),
+            simulated_time_seconds REAL NOT NULL
+              CHECK (simulated_time_seconds >= 0),
+            recorded_at TEXT NOT NULL,
+            type TEXT NOT NULL
+              CHECK (
+                type IN (
+                  'external-observation',
+                  'simulation-decision',
+                  'generated-occurrence',
+                  'authoritative-state-change',
+                  'lifecycle-operation'
+                )
+              ),
+            payload_json TEXT NOT NULL
+              CHECK (json_valid(payload_json)),
+            caused_by_json TEXT NOT NULL
+              CHECK (json_valid(caused_by_json)),
+
+            PRIMARY KEY (instance_id, id),
+            UNIQUE (instance_id, sequence),
+
+            FOREIGN KEY (instance_id)
+              REFERENCES environmental_instances(id)
+              ON DELETE RESTRICT
+          );
+
+          CREATE INDEX idx_historical_records_timeline
+            ON historical_records(
+              instance_id,
+              simulated_time_seconds,
+              sequence
+            );
+
+          CREATE TABLE instance_snapshots (
+            id TEXT NOT NULL
+              CHECK (length(trim(id)) > 0),
+            instance_id TEXT NOT NULL,
+            simulated_time_seconds REAL NOT NULL
+              CHECK (simulated_time_seconds >= 0),
+            history_sequence INTEGER NOT NULL
+              CHECK (history_sequence >= 0),
+            captured_at TEXT NOT NULL,
+            state_json TEXT NOT NULL
+              CHECK (json_valid(state_json)),
+
+            PRIMARY KEY (instance_id, id),
+
+            FOREIGN KEY (instance_id)
+              REFERENCES environmental_instances(id)
+              ON DELETE RESTRICT
+          );
+
+          CREATE INDEX idx_instance_snapshots_history_sequence
+            ON instance_snapshots(instance_id, history_sequence);
+
+          CREATE TRIGGER historical_records_prevent_update
+          BEFORE UPDATE ON historical_records
+          BEGIN
+            SELECT RAISE(ABORT, 'Historical records are immutable.');
+          END;
+
+          CREATE TRIGGER historical_records_prevent_delete
+          BEFORE DELETE ON historical_records
+          BEGIN
+            SELECT RAISE(ABORT, 'Historical records are immutable.');
+          END;
+        `);
+
+        this.connection
+          .prepare(
+            `INSERT INTO schema_migrations (version, applied_at)
+            VALUES (?, ?)`,
+          )
+          .run(4, new Date().toISOString());
       });
 
       applyMigration.immediate();

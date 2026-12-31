@@ -15,6 +15,9 @@
     "@sanctuary/environment-models": "*",
     "@sanctuary/simulation-core": "*"
   },
+  "devDependencies": {
+    "@types/node": "^22.19.1"
+  },
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc --noEmit -p tsconfig.json"

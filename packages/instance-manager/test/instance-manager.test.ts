@@ -1,6 +1,10 @@
 import { expect } from "chai";
 
-import { InMemoryInstanceRepository, InstanceManager } from "../src/index.ts";
+import {
+  InMemoryInstanceRepository,
+  InstanceManager,
+  InvalidInstanceConfigurationError,
+} from "../src/index.ts";
 
 import type {
   EnvironmentalConditions,
@@ -411,6 +415,31 @@ describe("InstanceManager", () => {
       expect(stored).to.have.length(1);
       expect(stored[0]?.id).to.equal("woodland-1");
     });
+
+    it("rejects invalid instances", async () => {
+      const manager = await createManager();
+
+      let error: unknown;
+
+      try {
+        await manager.createInstance(
+          "woodland-1",
+          environment.id,
+          {
+            ...initialConditions,
+            temperatureCelsius: "hot" as unknown as number,
+          },
+          start,
+        );
+      } catch (caught) {
+        error = caught;
+      }
+
+      expect(error).to.be.instanceOf(InvalidInstanceConfigurationError);
+      expect((error as InvalidInstanceConfigurationError).message).to.equal(
+        "Invalid environmental conditions.",
+      );
+    });
   });
 
   describe("condition updates", () => {
@@ -455,8 +484,8 @@ describe("InstanceManager", () => {
         error = caught;
       }
 
-      expect(error).to.be.instanceOf(Error);
-      expect((error as Error).message).to.equal(
+      expect(error).to.be.instanceOf(InvalidInstanceConfigurationError);
+      expect((error as InvalidInstanceConfigurationError).message).to.equal(
         "Invalid environmental conditions.",
       );
 

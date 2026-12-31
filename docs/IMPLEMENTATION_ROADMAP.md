@@ -2,11 +2,11 @@
 
 **Document:** Implementation Roadmap
 
-**Version:** 0.3
+**Version:** 0.4
 
 **Status:** Active planning baseline
 
-**Last Updated:** December 24, 2026
+**Last Updated:** December 29, 2026
 
 ---
 
@@ -644,6 +644,39 @@ The administrator/parent profile, authentication, authorization, and protected o
 
 These are continuous engineering responsibilities, not tasks to defer until the end.
 
+### 9.4 Quality, verification, and operational assurance
+
+The Quality, Verification & Operational Assurance Strategy is the project's cross-milestone reference for establishing confidence in product correctness, functional behavior, resilience, security, safety, performance, usability, compatibility, and maintainability.
+
+The strategy applies proportionately across milestones and does not create an independent implementation milestone or require every testing technique for every change.
+
+Cross-milestone responsibilities include:
+
+- Maintaining traceability between product requirements, architectural invariants, implementation, and verification evidence.
+- Evaluating product assumptions and customer acceptance independently of implementation correctness.
+- Selecting verification techniques according to risk, complexity, and consequences of failure.
+- Testing failure paths, interruptions, retries, concurrency, and recovery where relevant.
+- Protecting persisted data, historical consistency, schema compatibility, and lifecycle guarantees.
+- Evaluating security, privacy, and safety at trust boundaries.
+- Establishing repeatable performance baselines and investigating meaningful regressions.
+- Expanding stability, capacity, scalability, and resource-pressure testing as representative workloads and operational requirements become available.
+- Improving test effectiveness through mutation testing, property-based testing, model-based testing, fuzzing, and fault injection where justified.
+- Preserving truthful verification records and distinguishing local verification from integration, release, and production evidence.
+- Reviewing significant defects and incidents for implications to requirements, architecture, verification, and operational controls.
+
+Performance and stability assurance will expand in stages:
+
+1. **Foundational implementation:** Establish targeted correctness tests and initial repeatable performance and storage baselines where useful.
+2. **Historical query and reconstruction capabilities:** Evaluate query complexity, reconstruction cost, history growth, snapshot behavior, and retention-related resource consumption.
+3. **Advanced simulation and workload capabilities:** Expand representative concurrent-load, capacity, stability, overload, and resource-pressure evaluation.
+4. **Operational maturity:** Introduce sustained-load, recovery, production-observability, and capacity-regression practices as deployment conditions and operating expectations become established.
+
+Numerical performance targets must be grounded in representative workloads, intended hardware, and product expectations. Do not introduce arbitrary universal thresholds before those conditions are understood.
+
+The strategy guides implementation and verification planning but does not silently expand active iteration scope. Specialized test infrastructure is introduced when a concrete risk or capability justifies its cost.
+
+**Authoritative reference:** `docs/QUALITY_VERIFICATION_AND_OPERATIONAL_ASSURANCE_STRATEGY.md`
+
 ---
 
 ## 10. Requirement Traceability
@@ -722,6 +755,8 @@ Performance regression testing and capacity evaluation are continuous engineerin
 Milestone 6 and subsequent milestones remain planned. They should not become active until their dependencies and implementation scope are appropriately established.
 
 Do not treat local implementation or verification as equivalent to a Git commit, merge, release, or deployment. Those are separate delivery decisions.
+
+Iteration 5.12 established and verified the foundational simulation-history persistence contracts and SQLite implementation according to ADR-0007. Historical query APIs and snapshot-assisted reconstruction remain the next implementation task. Branching and convergence remain dependent on the completed and verified history foundation and reconstruction capabilities.
 
 ---
 

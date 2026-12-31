@@ -502,6 +502,89 @@ No production-code changes, workload-management implementation, benchmark infras
 
 **Delivery status:** Architectural decisions documented and reviewed; documentation quality gates passed. Iteration 5.11 is complete. Implementation and verification remain future work.
 
+## Milestone 5 — Iteration 5.12: Establish Foundational Simulation History Persistence
+
+**Status:** Implementation and verification completed; all reported quality gates passed.
+
+### Delivered implementation
+
+Established the foundational historical-record and snapshot contracts and persistence capabilities required for future snapshot-assisted reconstruction according to ADR-0007.
+
+Implemented:
+
+- Immutable historical record input and committed record contracts.
+- Environmental instance snapshot contracts.
+- JSON-compatible historical payload types and runtime validation.
+- Validation of historical identities, timestamps, causal references, record categories, committed sequences, and snapshot consistency.
+- Extended repository contracts while preserving the existing instance-only repository boundary.
+- In-memory historical record and snapshot persistence with defensive copying, idempotency, and conflict detection.
+- SQLite schema migration version 4.
+- Durable per-instance history sequence counters.
+- SQLite historical record persistence with stable identity and deterministic sequence ordering.
+- SQLite snapshot persistence and committed-history boundary validation.
+- Atomic SQLite persistence of authoritative instance updates and required historical records.
+- Deterministic tests for validation, ordering, idempotency, defensive copying, persistence, transaction atomicity, and rollback.
+- Database-enforced immutability of committed SQLite historical records.
+
+### Persistence guarantees verified
+
+- Historical record sequences begin at one and increase independently per instance.
+- Sequence ordering remains deterministic when records share a simulated-time coordinate or arrive at decreasing simulated-time coordinates.
+- Identical retries return the original committed record without allocating another sequence.
+- Conflicting identity reuse is rejected without consuming a sequence.
+- Sequence counters and records survive database reopening.
+- Failed record insertion does not consume a sequence.
+- Snapshot history boundaries may reference zero or an earlier committed sequence but cannot exceed the committed high-water mark.
+- Snapshot identity and defensive-copy behavior are preserved.
+- Authoritative instance updates and multiple required historical records commit atomically.
+- A conflict during a later historical record insertion rolls back the authoritative update and earlier inserts.
+- A failed authoritative instance update leaves no historical records or sequence counter behind.
+- Identical atomic-update retries do not allocate additional sequences.
+- SQLite rejects direct SQL updates and deletions of committed historical records through database triggers.
+
+### Verification
+
+The following commands completed successfully:
+
+```powershell
+npm test
+npm run lint
+npm run format:check
+npm run spellcheck
+```
+
+Results:
+
+- Workspace build and test TypeScript type checks, executed through the test lifecycle: passed.
+- Full test suite: 285 passing.
+- ESLint: passed.
+- Prettier formatting check: passed.
+- Spellcheck: 70 files checked; zero issues.
+- Presentation-client production Vite build: passed.
+
+### Explicitly deferred
+
+- Historical query APIs.
+- Snapshot-assisted reconstruction algorithms.
+- Reconstruction completeness and uncertainty reporting.
+- Snapshot scheduling and operational checkpoint policies.
+- Retention, pruning, and archival automation.
+- Process-specific historical-significance policies.
+- Branching and convergence implementation.
+- Deterministic historical replay.
+
+These remain separate planned capabilities. The persistence foundation does not imply that historical reconstruction or branching and convergence are implemented.
+
+### Documentation and architectural alignment
+
+- Implementation follows ADR-0007's immutable historical-record and snapshot-assisted reconstruction direction.
+- Historical records and snapshots remain distinct from ordinary environmental event occurrences.
+- Authoritative changes and their required historical records use an atomic persistence boundary.
+- Historical query and reconstruction responsibilities remain future work.
+- Branching and convergence remain dependent on the history foundation and reconstruction capabilities.
+
+**Delivery status:** Iteration 5.12 implementation and verification completed locally. Git commit, merge, and release status remain separate delivery decisions.
+
 ---
 
 ## Progress-recording rules

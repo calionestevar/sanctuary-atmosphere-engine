@@ -452,5 +452,16 @@ export class InstanceManager {
   }
 }
 
-export type { EnvironmentalInstanceRepository } from "./repository.js";
+export type {
+  EnvironmentalInstanceHistoryRepository,
+  EnvironmentalInstanceRepository,
+} from "./repository.js";
 export { InMemoryInstanceRepository } from "./in-memory-repository.js";
+export {
+  HistoricalRecordConflictError,
+  InvalidHistoricalRecordError,
+  InvalidHistoryCommitError,
+  InvalidSnapshotError,
+  RepositoryInstanceNotFoundError,
+  SnapshotConflictError,
+} from "./repository-errors.js";

@@ -6,16 +6,12 @@ The Sanctuary takes security reports seriously.
 
 **Please do not report security vulnerabilities through public GitHub issues, discussions, or pull requests.**
 
-Use GitHub's private vulnerability reporting feature for this repository, if it is enabled:
+Use GitHub's private vulnerability reporting feature for this repository:
 
 1. Open the repository's **Security** tab.
 2. Select **Report a vulnerability**.
 3. Provide a description of the issue and the steps needed to reproduce it.
 4. Include relevant impact, affected components, and any suggested mitigation.
-
-If private vulnerability reporting is not available, contact the project maintainer through the repository's designated private security contact:
-
-**Security contact:** [Add a monitored private security contact before public release.]
 
 Do not publish vulnerability details until the maintainer has had a reasonable opportunity to investigate and coordinate a response.
 
